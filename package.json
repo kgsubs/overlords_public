@@ -1,0 +1,12 @@
+{
+  "name": "overlords",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted page showing how much of your Claude and ChatGPT Codex weekly limits is left",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Overlords: how much of your Claude and Codex weekly limits is left
+
+[Service]
+ExecStart="@NODE@" "@DIR@/server.mjs"
+WorkingDirectory=@DIR@
+Environment="PATH=@PATH@"
+Environment="OVERLORDS_CONFIG_DIR=@CONFIG_DIR@"
+Environment="OVERLORDS_STATE_DIR=@STATE_DIR@"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
