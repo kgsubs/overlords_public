@@ -10,6 +10,7 @@ export const DEFAULT_PORT = 8310;
 
 // Providers and their panel titles, in display order. Metric ids come from the collectors.
 export const PROVIDERS = [
+  { id: 'antigravity', title: 'Google Antigravity' },
   { id: 'claude', title: 'Claude' },
   { id: 'codex', title: 'ChatGPT Codex' },
 ];
@@ -57,6 +58,7 @@ export function loadConfig(env = process.env) {
   const flags = file.providers && typeof file.providers === 'object' ? file.providers : {};
   const enabled = env.PROVIDERS !== undefined
     ? env.PROVIDERS.split(',').map((s) => s.trim()).filter((s) => PROVIDERS.some((p) => p.id === s))
+    // A provider missing from the file's list is on; running the installer again writes new ones in (see bin/configure.mjs).
     : PROVIDERS.filter((p) => flags[p.id] !== false).map((p) => p.id);
   const intervals = {};
   for (const p of PROVIDERS) intervals[p.id] = intVal(env[`${p.id.toUpperCase()}_INTERVAL_SEC`], 300);

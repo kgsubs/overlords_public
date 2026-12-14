@@ -55,7 +55,9 @@ mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 
 SVC_PATH="$(dirname "$NODE")"
-if command -v codex >/dev/null 2>&1; then SVC_PATH="$SVC_PATH:$(dirname "$(command -v codex)")"; fi
+for prog in claude codex agy; do
+  if command -v "$prog" >/dev/null 2>&1; then SVC_PATH="$SVC_PATH:$(dirname "$(command -v "$prog")")"; fi
+done
 SVC_PATH="$SVC_PATH:$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin"
 
 fill() { # fill TEMPLATE OUTPUT

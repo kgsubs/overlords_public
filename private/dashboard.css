@@ -1,47 +1,205 @@
-:root { color-scheme: dark; --bg: #14161a; --card: #1b1e23; --line: #2a2e35; --ink: #f0ebe1; --mute: #9a9ea6; --track: #2b2f36; }
+/* Braid design system, "docs" theme (braid-design-system 34.12.0): tokens copied as plain CSS.
+   Grid 4px. Space: xxsmall 4, xsmall 8, small 12, medium 20, gutter 24, large 32.
+   Light and dark follow the device setting, as Braid's own site does. */
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --body: #F3F5F7;            /* background.neutralSoft */
+  --surface: #fff;            /* background.surface */
+  --ink: #2E3849;             /* foreground.neutral */
+  --strong: #0E131B;          /* foreground.brandAccent */
+  --mute: #5A6881;            /* foreground.secondary */
+  --divider: #D2D7DF;         /* border.neutralLight */
+  --track: #EAECF1;           /* background.neutralLight */
+  --accent: #3148C9;          /* formAccent */
+  --accent-hover: #2c41b4;
+  --caution: #DFA414;         /* border.caution */
+  --critical: #DC2C2D;        /* border.critical */
+  --critical-ink: #B91E1E;    /* foreground.critical */
+  --badge-bg: #FEF8DE;        /* background.cautionLight */
+  --badge-ink: #723D02;       /* foreground.caution */
+  --soft: #EAECF1;            /* background.brandAccentSoft */
+  --soft-hover: #dbdee7;
+  --focus: rgba(30, 144, 255, .7);
+  /* Usage tones, Braid palette 600 shades: mint (positive), blue (info), orange, red (critical) */
+  --good: #199969; --fair: #2A71C1; --low: #E05821; --crit: #DC2C2D;
+  --shadow: 0 2px 4px 0px rgba(28,28,28,.1), 0 2px 2px -2px rgba(28,28,28,.1), 0 4px 4px -4px rgba(28,28,28,.2); /* shadow.small */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+    --body: #070a0e;          /* background.bodyDark */
+    --surface: #0E131B;       /* background.surfaceDark */
+    --ink: #EAECF1;           /* foreground.neutralInverted */
+    --strong: #fff;
+    --mute: rgba(255, 255, 255, .65); /* foreground.secondaryInverted */
+    --divider: #2E3849;
+    --track: #2E3849;
+    --accent: #748CF0;        /* formAccentLight */
+    --accent-hover: #9FB0F5;
+    --caution: #FEE384;       /* cautionLight */
+    --critical: #FA6D6C;      /* criticalLight */
+    --critical-ink: #FA6D6C;
+    --badge-bg: #FEE384;
+    --badge-ink: #723D02;
+    --soft: #1C2330;
+    --soft-hover: #252f40;
+    --shadow: none;
+    /* Usage tones, Braid palette 400 shades for dark backgrounds */
+    --good: #59CFA9; --fair: #6AB0EA; --low: #FD9C60; --crit: #FA6D6C;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --body: #070a0e;          /* background.bodyDark */
+    --surface: #0E131B;       /* background.surfaceDark */
+    --ink: #EAECF1;           /* foreground.neutralInverted */
+    --strong: #fff;
+    --mute: rgba(255, 255, 255, .65); /* foreground.secondaryInverted */
+    --divider: #2E3849;
+    --track: #2E3849;
+    --accent: #748CF0;        /* formAccentLight */
+    --accent-hover: #9FB0F5;
+    --caution: #FEE384;       /* cautionLight */
+    --critical: #FA6D6C;      /* criticalLight */
+    --critical-ink: #FA6D6C;
+    --badge-bg: #FEE384;
+    --badge-ink: #723D02;
+    --soft: #1C2330;
+    --soft-hover: #252f40;
+    --shadow: none;
+    /* Usage tones, Braid palette 400 shades for dark backgrounds */
+    --good: #59CFA9; --fair: #6AB0EA; --low: #FD9C60; --crit: #FA6D6C;
+  }
+}
 * { box-sizing: border-box; }
 .hidden { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; padding: 1rem; max-width: 960px; margin-inline: auto; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: 1rem; }
-h1 { font-size: 1.3rem; margin: 0; font-weight: 600; letter-spacing: .02em; }
-h2 { font-size: .8rem; margin: 0 0 1rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent, var(--mute)); }
-.small { font-size: .8rem; color: var(--mute); margin: 0; }
-.panels { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-@media (min-width: 720px) { .panels { grid-template-columns: 1fr 1fr; align-items: start; } }
-.panel { --accent: #7a7e86; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; }
-.panel.accent-claude { --accent: #c58a63; }
-.panel.accent-codex { --accent: #95d3b5; }
-.metric + .metric { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .9rem; }
-.label { font-size: .9rem; color: #c9c5bc; margin: 0 0 .35rem; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.col { min-width: 0; }
-.big { font-size: clamp(1.9rem, 9vw, 2.6rem); line-height: 1.1; font-weight: 600; margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.big.word { font-size: 1.6rem; color: var(--mute); }
-.unit { font-size: .8rem; color: var(--mute); margin: .1rem 0 .55rem; }
-.secondary .label { font-size: .8rem; margin-bottom: .15rem; }
-.secondary .big { font-size: clamp(1.3rem, 6vw, 1.6rem); }
-.secondary .unit { font-size: .75rem; margin-bottom: .4rem; }
-.meter { height: 3px; background: var(--track); border-radius: 2px; }
-.fill { position: relative; height: 3px; border-radius: 2px; background: var(--accent); }
-.fill.glide { transition: width 450ms ease-out; }
-.fill::after { content: ""; position: absolute; right: 0; top: -1px; width: 18px; height: 5px; border-radius: 3px; opacity: 0; background: radial-gradient(ellipse at right center, rgba(255, 250, 240, .95), rgba(255, 250, 240, 0) 70%); pointer-events: none; }
-.fill.glint::after { animation: glint 600ms ease-out 1; }
-@keyframes glint { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .fill.glide { transition: none; }
-  .fill.glint::after { animation: none; }
-}
-.meta { margin-top: .7rem; }
-.shared { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .7rem; }
-.line { margin: .1rem 0; font-size: .85rem; color: #c9c5bc; }
-.line.small { color: var(--mute); }
-.badge { display: inline-block; margin-top: .5rem; padding: .1rem .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #3d2f12; color: #f2c46d; border: 1px solid #6b5420; }
-.err { color: #f0b4b9; margin-top: .3rem; }
-.head-left { min-width: 0; }
-.head-left .small { margin-top: .15rem; }
+body { margin: 0 auto; max-width: 1308px; padding: 16px; background: var(--body); color: var(--ink); font: 400 16px/24px var(--font); -webkit-font-smoothing: antialiased; }
+@media (min-width: 900px) { body { padding: 20px 24px; } }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 header form { margin: 0; flex: none; }
-button.link { background: none; border: 1px solid #343944; color: #c9c5bc; padding: .4rem .85rem; border-radius: 6px; font-size: .85rem; cursor: pointer; }
-footer { margin-top: 1.5rem; }
-#details { margin-top: .4rem; }
-#details summary { cursor: pointer; font-size: .8rem; color: var(--mute); }
-#details p { margin-top: .4rem; }
+
+/* Text xsmall/small, tone secondary */
+.small { margin: 0; font-size: 14px; line-height: 20px; color: var(--mute); }
+
+/* Cards: surface, radius large, in provider order.
+   Phones: one column. Tablets (600 to 899px): two columns; with three cards the first (the tallest)
+   fills the left column and the other two stack on the right.
+   Laptops and up (900px+): three across. Braid contentWidth.large caps the page at 1308px.
+   Every figure fits on one screen at each of these sizes. */
+.panels { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+@media (min-width: 600px) { .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 600px) and (max-width: 899px) {
+  .panels { grid-template-rows: auto 1fr; } /* the second row takes the spare height, so the right column keeps the normal gap */
+  .panel:first-child:nth-last-child(3) { grid-row: span 2; }
+}
+@media (min-width: 900px) { .panels { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+.panel { container-type: inline-size; background: var(--surface); border-radius: 8px; padding: 20px; box-shadow: var(--shadow); }
+/* Card title: names the plan; the figures below carry the weight. */
+h2 { margin: 0 0 10px; font-size: 18px; line-height: 24px; font-weight: 700; color: var(--strong); }
+
+/* One row per allowance. Text roles, each with one treatment:
+   label    what the row is           14px medium, ink
+   value    the amount left           28px bold, strongest
+   minor    the time to reset         18px semibold, strong
+   caption  what a value means        14px regular, muted
+   note     why a row needs attention 14px regular, muted or critical */
+.metric + .metric { border-top: 1px solid var(--divider); margin-top: 12px; padding-top: 12px; }
+/* A card wide enough for two figures side by side lays them out two across; rows after the first get the divider. */
+@container (min-width: 520px) {
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .metric + .metric { border-top: 0; margin-top: 0; padding-top: 0; }
+  .metric:nth-child(n+3) { border-top: 1px solid var(--divider); margin-top: 12px; padding-top: 12px; }
+}
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 20px; }
+.label { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); min-width: 0; }
+.body { display: grid; grid-template-columns: 40px auto 1fr; column-gap: 12px; align-items: end; margin-top: 4px; }
+.stat { min-width: 0; }
+.stat.end { justify-self: end; text-align: right; }
+.value { margin: 0; font-size: 28px; line-height: 32px; font-weight: 700; color: var(--strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.value.minor { font-size: 18px; line-height: 24px; font-weight: 600; }
+.caption { margin: 0; font-size: 14px; line-height: 20px; color: var(--mute); white-space: nowrap; }
+.note { margin: 4px 0 0 52px; font-size: 14px; line-height: 20px; color: var(--mute); }
+.metric.stale .note { color: var(--critical-ink); }
+.note.empty { margin: 0; }
+.metric.idle .value { color: var(--mute); }
+
+/* Held resets: one line per kind under the rows, label treatment on the left, caption on the right. */
+.held { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--divider); }
+.held li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.held li + li { margin-top: 4px; }
+.held-what { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.held-what strong { font-weight: 700; color: var(--strong); font-variant-numeric: tabular-nums; }
+
+/* Tone by how much is left (set by the script): green, blue, orange, red. */
+.metric { --tone: var(--accent); --ring-track: color-mix(in srgb, var(--tone) 22%, var(--track)); }
+.metric.idle { --ring-track: var(--track); }
+.metric.tone-good { --tone: var(--good); }
+.metric.tone-fair { --tone: var(--fair); }
+.metric.tone-low { --tone: var(--low); }
+.metric.tone-critical { --tone: var(--crit); }
+
+/* Usage ring: the only gauge. Fills clockwise from the top with the share used, in the tone of what is left,
+   and counts up from empty when it first shows. */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+.ring { --p: 0; align-self: center; width: 40px; height: 40px; border-radius: 50%;
+  background: conic-gradient(var(--tone) calc(var(--p) * 1%), var(--ring-track) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+  transition: --p 900ms cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .ring { transition: none; } }
+
+/* Phones (under 600px): the same parts as a two-line list row, so every figure fits on one screen.
+     (ring)  Label                         53%
+             4d 15h until Fri 11:37 PM     left
+             [Stale] note                           */
+@media (max-width: 599px) {
+  body { padding: 12px; }
+  header { margin-bottom: 12px; }
+  .panels { gap: 12px; }
+  .panel { padding: 12px 16px; }
+  h2 { font-size: 16px; line-height: 22px; margin-bottom: 8px; }
+  .metric + .metric { margin-top: 8px; padding-top: 8px; }
+  .metric { display: grid; grid-template-columns: 32px auto 1fr auto; column-gap: 10px;
+    grid-template-areas: "ring label label value" "ring cd until amount" ". badge note note"; }
+  .head, .body, .stat { display: contents; }
+  .ring { grid-area: ring; width: 32px; height: 32px;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); }
+  .label { grid-area: label; align-self: end; }
+  .badge { grid-area: badge; justify-self: start; align-self: start; margin-top: 4px; }
+  .value { grid-area: value; justify-self: end; font-size: 22px; line-height: 24px; }
+  .caption.amount { grid-area: amount; justify-self: end; }
+  .value.minor { grid-area: cd; justify-self: start; font-size: 14px; line-height: 20px; }
+  .caption.until { grid-area: until; justify-self: start; min-width: 0; margin-left: -4px; overflow: hidden; text-overflow: ellipsis; }
+  .note { grid-area: note; margin: 4px 0 0; }
+  .metric.idle .note { grid-column: 2 / -1; }
+  /* Held resets sit beside the card title, so they add no height. */
+  .panel { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  h2 { flex: 1 0 auto; }
+  .metrics { order: 2; flex: 1 0 100%; }
+  .held { order: 1; margin: 0 0 8px; padding: 0; border: 0; }
+  .held li { gap: 6px; justify-content: flex-end; }
+  .held .use { display: none; }
+}
+
+/* Badge: tone caution, radius small */
+.badge { display: inline-block; flex: none; margin: 0; padding: 0 8px; border-radius: 4px; font-size: 14px; line-height: 20px; font-weight: 500; background: var(--badge-bg); color: var(--badge-ink); }
+
+/* Button: variant soft, size small */
+button.link { font: 500 14px/20px var(--font); min-height: 32px; padding: 6px 14px; border: 0; border-radius: 6px; background: var(--soft); color: var(--strong); cursor: pointer; }
+button.link:hover { background: var(--soft-hover); }
+button.link:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+footer { margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.foot-left { min-width: 0; }
+/* IconButton, tone secondary; the chosen mode shows pressed */
+.modes { display: flex; gap: 4px; flex: none; }
+.mode { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer; }
+.mode:hover { background: var(--soft); color: var(--strong); }
+.mode[aria-pressed="true"] { background: var(--soft); color: var(--accent); }
+.mode:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#details { margin-top: 8px; }
+#details summary { cursor: pointer; font-size: 14px; line-height: 20px; color: var(--accent); font-weight: 500; }
+#details summary:hover { color: var(--accent-hover); }
+#details p { margin-top: 8px; }

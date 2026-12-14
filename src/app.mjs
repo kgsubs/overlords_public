@@ -19,6 +19,7 @@ function loginPage(message) {
 <meta name="robots" content="noindex, nofollow">
 <title>Overlords</title>
 <link rel="stylesheet" href="/assets/login.css">
+<script src="/assets/theme.js"></script>
 </head><body>
 <main class="gate">
 <h1>Overlords</h1>
@@ -38,16 +39,24 @@ const dashPage = (withLogout) => `<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <title>Overlords</title>
 <link rel="stylesheet" href="/assets/dashboard.css">
+<script src="/assets/theme.js"></script>
 <script src="/assets/dashboard.js" defer></script>
 </head><body>
 <header>
-<div class="head-left"><h1>Overlords</h1><p id="updated" class="small"></p></div>
+<p id="updated" class="small"></p>
 ${withLogout ? '<form method="post" action="/logout"><button type="submit" class="link">Log out</button></form>' : ''}
 </header>
 <main id="panels" class="panels" aria-live="polite"><p class="small">Loading...</p></main>
 <footer>
+<div class="foot-left">
+<p id="read" class="small"></p>
 <p id="checks" class="small"></p>
 <details id="details" class="hidden"><summary>Collection details</summary><p id="details-text" class="small"></p></details>
+</div>
+<div class="modes" role="group" aria-label="Colour mode">
+<button type="button" id="theme-light" class="mode" aria-pressed="false" aria-label="Light mode" title="Light mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+<button type="button" id="theme-dark" class="mode" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+</div>
 </footer>
 </body></html>
 `;
@@ -103,6 +112,7 @@ export function createApp(cfg, deps = {}) {
   const assetDir = (d, f) => path.join(cfg.repo, d, f);
   const staticFiles = {
     '/assets/login.css': { file: assetDir('public', 'login.css'), type: 'text/css; charset=utf-8', auth: false },
+    '/assets/theme.js': { file: assetDir('public', 'theme.js'), type: 'text/javascript; charset=utf-8', auth: false },
     '/assets/dashboard.css': { file: assetDir('private', 'dashboard.css'), type: 'text/css; charset=utf-8', auth: true },
     '/assets/dashboard.js': { file: assetDir('private', 'dashboard.js'), type: 'text/javascript; charset=utf-8', auth: true },
   };

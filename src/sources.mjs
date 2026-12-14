@@ -1,4 +1,4 @@
-// Finds the two things the collectors need: Claude Code's sign-in token and the Codex program.
+// Finds what the collectors need: Claude Code's sign-in token and the claude, codex and agy programs.
 // Used by the collectors and by the installer. Never prints a token.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,15 +31,18 @@ export function readClaudeCredentials() {
   if (!cred || typeof cred.accessToken !== 'string' || cred.accessToken.length === 0) {
     throw new Error('Claude Code is not signed in to a Claude account on this machine');
   }
-  return { accessToken: cred.accessToken, expiresAt: cred.expiresAt };
+  // expiresAt: when this access token stops working (Claude Code renews it when it runs).
+  // loginEndsAt: when the sign-in itself ends; after that only "claude auth login" helps.
+  return { accessToken: cred.accessToken, expiresAt: cred.expiresAt, loginEndsAt: cred.refreshTokenExpiresAt };
 }
 
-// Looks for the Codex program on PATH, then in the usual install folders.
-export function findCodex(env = process.env) {
+// Looks for a program: the given setting (for example CODEX_BIN) if set, else PATH, else the usual install folders.
+export function findProgram(name, envVar, env = process.env) {
+  if (envVar && env[envVar]) return env[envVar];
   const dirs = String(env.PATH || '').split(path.delimiter).filter(Boolean);
   dirs.push(path.join(os.homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin', '/usr/bin');
   for (const d of dirs) {
-    const p = path.join(d, 'codex');
+    const p = path.join(d, name);
     try {
       fs.accessSync(p, fs.constants.X_OK);
       if (fs.statSync(p).isFile()) return p;
@@ -47,3 +50,7 @@ export function findCodex(env = process.env) {
   }
   return null;
 }
+
+export const findCodex = (env = process.env) => findProgram('codex', 'CODEX_BIN', env);
+export const findClaude = (env = process.env) => findProgram('claude', 'CLAUDE_BIN', env);
+export const findAgy = (env = process.env) => findProgram('agy', 'AGY_BIN', env);

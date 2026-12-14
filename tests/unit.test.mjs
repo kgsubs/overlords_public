@@ -12,6 +12,7 @@ import { UsageState } from '../src/state.mjs';
 import { Collectors } from '../src/collect.mjs';
 import { loadConfig, configProblem, configDir, stateDir } from '../src/config.mjs';
 
+const P = (u, id) => u.providers.find((p) => p.provider === id);
 const tmp = () => fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'ovl-'));
 const FAST = { N: 1024, r: 8, p: 1, keylen: 64 };
 
@@ -163,14 +164,14 @@ test('status logic and ordering', () => {
     metrics: { 'claude.week_all': { last_good: good(iso(-3600e3), iso(-1000)), last_attempt: ok } },
   };
   const u = buildUsage(st, { claude: 300, codex: 300 }, now);
-  const m = u.providers[0].metrics[1];
+  const m = P(u, 'claude').metrics[1];
   assert.equal(m.status, 'reset_passed');
   assert.equal(m.remaining_percent, null);
-  assert.equal(u.providers[0].metrics[2].status, 'unavailable');
-  assert.deepEqual(u.providers[0].metrics.map((x) => x.id), ['claude.model.alpha', 'claude.week_all', 'claude.model.fable']);
+  assert.equal(P(u, 'claude').metrics[2].status, 'unavailable');
+  assert.deepEqual(P(u, 'claude').metrics.map((x) => x.id), ['claude.model.alpha', 'claude.week_all', 'claude.model.fable']);
   // a provider with no ids shows its message; disabled providers are left out
-  assert.equal(u.providers[1].metrics.length, 0);
-  assert.equal(u.providers[1].message, 'No reading yet.');
+  assert.equal(P(u, 'codex').metrics.length, 0);
+  assert.equal(P(u, 'codex').message, 'No reading yet.');
   assert.deepEqual(buildUsage(st, { claude: 300, codex: 300 }, now, ['codex']).providers.map((p) => p.provider), ['codex']);
 });
 
@@ -203,6 +204,17 @@ test('collector validation', () => {
   const codex = { provider: 'codex', collected_at: '2026-11-02T12:00:00Z', method: 'm', freshness: 'cli-activity', freshness_note: 'n', metrics: [{ id: 'codex.week', label: 'Weekly limit', used_percent: 5, resets_at: null, observed_at: '2026-11-02T12:00:00Z' }, { id: 'codex.other.week', label: 'Other (weekly)', used_percent: 9, resets_at: null, observed_at: '2026-11-02T12:00:00Z' }], unavailable: [] };
   assert.equal(v(codex, 'codex').metrics.length, 2);
   assert.equal(v(codex, 'codex').freshness, 'cli-activity');
+  // Held resets: optional; absent stays absent, [] means none held.
+  const base = goodClaude();
+  assert.equal(v(base).resets, undefined);
+  assert.deepEqual(v({ ...base, resets: [] }).resets, []);
+  assert.deepEqual(v({ ...base, resets: [{ name: 'Fable reset', count: 3, expires_at: '2027-03-09T07:59:00+00:00' }] }).resets,
+    [{ name: 'Fable reset', count: 3, expires_at: '2027-03-09T07:59:00.000Z' }]);
+  for (const bad of [-1, 1.5, '3', 5000]) assert.throws(() => v({ ...base, resets: [{ name: 'x', count: bad, expires_at: null }] }), /count/);
+  assert.throws(() => v({ ...base, resets: [{ name: '', count: 1, expires_at: null }] }), /text/);
+  assert.throws(() => v({ ...base, resets: [{ name: 'x', count: 1, expires_at: 'soon' }] }), /date/);
+  assert.throws(() => v({ ...base, resets: {} }), /array/);
+  assert.throws(() => v({ ...base, resets: Array(11).fill({ name: 'x', count: 1, expires_at: null }) }), /array/);
 });
 
 test('stderr sanitizing', () => {
@@ -222,29 +234,29 @@ test('one provider failing leaves the other current; failure keeps last good', a
     run: async (file) => ({ err: null, stdout: '', stderr: '', ...outputs[path.basename(file, '.mjs')]() }) });
   await Promise.all([c.runOnce('claude'), c.runOnce('codex')]);
   let u = buildUsage(state.data, c.intervals, now);
-  assert.equal(u.providers[0].metrics[0].status, 'current');
-  assert.equal(u.providers[0].metrics[0].remaining_percent, 77);
-  assert.equal(u.providers[0].metrics[1].status, 'unavailable');
+  assert.equal(P(u, 'claude').metrics[0].status, 'current');
+  assert.equal(P(u, 'claude').metrics[0].remaining_percent, 77);
+  assert.equal(P(u, 'claude').metrics[1].status, 'unavailable');
   // codex has never worked: no metrics, the panel carries the plain reason
-  assert.equal(u.providers[1].metrics.length, 0);
-  assert.equal(u.providers[1].message, 'login expired');
+  assert.equal(P(u, 'codex').metrics.length, 0);
+  assert.equal(P(u, 'codex').message, 'login expired');
   // codex then succeeds once, then fails again: keeps last good, becomes stale
   outputs.codex = () => ({ stdout: JSON.stringify({ provider: 'codex', collected_at: new Date(now).toISOString(), method: 'm', freshness: 'cli-activity', freshness_note: 'CLI only', metrics: [{ id: 'codex.week', label: 'Weekly limit', used_percent: 40, resets_at: null, observed_at: new Date(now).toISOString() }], unavailable: [] }), stderr: '' });
   await c.runOnce('codex');
   u = buildUsage(state.data, c.intervals, now);
-  assert.equal(u.providers[1].metrics[0].status, 'current');
-  assert.equal(u.providers[1].freshness_note, 'CLI only');
+  assert.equal(P(u, 'codex').metrics[0].status, 'current');
+  assert.equal(P(u, 'codex').freshness_note, 'CLI only');
   outputs.codex = () => ({ stdout: '', stderr: 'down', err: new Error('x') });
   await c.runOnce('codex');
   u = buildUsage(state.data, c.intervals, now);
-  assert.equal(u.providers[1].metrics[0].status, 'stale');
-  assert.equal(u.providers[1].metrics[0].remaining_percent, 60);
-  assert.equal(u.providers[0].metrics[0].status, 'current');
+  assert.equal(P(u, 'codex').metrics[0].status, 'stale');
+  assert.equal(P(u, 'codex').metrics[0].remaining_percent, 60);
+  assert.equal(P(u, 'claude').metrics[0].status, 'current');
   // bad output rejected without echoing it
   outputs.codex = () => ({ stdout: '{"secret":"abcdefghijklmnopqrstuvwxyz123456"}', stderr: '' });
   await c.runOnce('codex');
   assert.ok(!logs.join('\n').includes('abcdefghijklmnop'));
-  assert.equal(buildUsage(state.data, c.intervals, now).providers[1].metrics[0].status, 'stale');
+  assert.equal(P(buildUsage(state.data, c.intervals, now), 'codex').metrics[0].status, 'stale');
 });
 
 test('never two copies of one collector at once; a hanging one does not block the other', async () => {
@@ -273,10 +285,10 @@ test('metric ids can change between runs; ones no longer reported are dropped', 
   state.applySuccess('claude', validateCollectorOutput(JSON.stringify(run(['claude.model.c', 'claude.week_all', 'claude.model.a'])), 'claude'), '2026-11-02T12:00:00Z');
   state.applySuccess('claude', validateCollectorOutput(JSON.stringify(run(['claude.week_all', 'claude.model.b'])), 'claude'), '2026-11-02T12:05:00Z');
   const u = buildUsage(state.data, { claude: 300, codex: 300 }, now, ['claude']);
-  assert.deepEqual(u.providers[0].metrics.map((x) => x.id), ['claude.week_all', 'claude.model.b']);
+  assert.deepEqual(P(u, 'claude').metrics.map((x) => x.id), ['claude.week_all', 'claude.model.b']);
   assert.ok(!('claude.model.c' in state.data.metrics));
   state.applySuccess('claude', validateCollectorOutput(JSON.stringify(run([])), 'claude'), '2026-11-02T12:10:00Z');
-  assert.equal(buildUsage(state.data, { claude: 300, codex: 300 }, now, ['claude']).providers[0].message, 'The account reported no limits.');
+  assert.equal(P(buildUsage(state.data, { claude: 300, codex: 300 }, now, ['claude']), 'claude').message, 'The account reported no limits.');
 });
 
 test('config: file, environment, providers, safety', () => {
@@ -287,10 +299,10 @@ test('config: file, environment, providers, safety', () => {
   assert.equal(none.port, 8310);
   assert.equal(none.host, '127.0.0.1');
   assert.equal(none.mode, 'local');
-  assert.deepEqual(none.enabled, ['claude', 'codex']);
+  assert.deepEqual(none.enabled, ['antigravity', 'claude', 'codex']);
   assert.equal(none.publicOrigin, 'http://127.0.0.1:8310');
   assert.equal(configProblem(none), '');
-  fs.writeFileSync(file, JSON.stringify({ providers: { claude: true, codex: false }, port: 9001, host: '127.0.0.1', mode: 'server', publicOrigin: 'https://usage.example.com' }));
+  fs.writeFileSync(file, JSON.stringify({ providers: { antigravity: false, claude: true, codex: false }, port: 9001, host: '127.0.0.1', mode: 'server', publicOrigin: 'https://usage.example.com' }));
   const c = loadConfig({ CONFIG_FILE: file });
   assert.deepEqual(c.enabled, ['claude']);
   assert.equal(c.port, 9001);
@@ -306,7 +318,26 @@ test('config: file, environment, providers, safety', () => {
   assert.equal(over.passwordFile, path.join('/x/c', 'password.json'));
   assert.equal(over.stateDir, '/x/s');
   fs.writeFileSync(file, JSON.stringify({ providers: { codex: false } }));
-  assert.deepEqual(loadConfig({ CONFIG_FILE: file }).enabled, ['claude']);
+  assert.deepEqual(loadConfig({ CONFIG_FILE: file }).enabled, ['antigravity', 'claude']);
   assert.match(configProblem(loadConfig({ CONFIG_FILE: missing, HOST: '0.0.0.0' })), /no password/);
   assert.equal(configProblem(loadConfig({ CONFIG_FILE: missing, HOST: '0.0.0.0', MODE: 'server' })), '');
+});
+
+test('held resets: kept when an answer leaves them out, expired ones dropped', () => {
+  const st = new UsageState(null);
+  const base = { provider: 'codex', collected_at: '2030-01-10T12:00:00.000Z', method: 'm', freshness: 'live', freshness_note: '', metrics: [], unavailable: [] };
+  const now = Date.parse('2030-01-10T12:00:00Z');
+  const iv = { antigravity: 300, claude: 300, codex: 300 };
+  st.applySuccess('codex', { ...base, resets: [
+    { name: 'full reset', count: 1, expires_at: '2030-01-20T00:00:00.000Z' },
+    { name: 'weekly reset', count: 2, expires_at: '2030-01-01T00:00:00.000Z' },
+  ] }, '2030-01-10T12:00:00.000Z');
+  let u = buildUsage(st.data, iv, now);
+  assert.deepEqual(P(u, 'codex').resets.map((r) => [r.name, r.count]), [['full reset', 1]]);
+  assert.match(P(u, 'codex').resets[0].expires_display, /Jan (19|20)/);
+  assert.equal(P(u, 'claude').resets, null);
+  st.applySuccess('codex', base, '2030-01-10T12:05:00.000Z');
+  assert.equal(P(buildUsage(st.data, iv, now), 'codex').resets.length, 1);
+  st.applySuccess('codex', { ...base, resets: [] }, '2030-01-10T12:10:00.000Z');
+  assert.deepEqual(P(buildUsage(st.data, iv, now), 'codex').resets, []);
 });

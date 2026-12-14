@@ -129,6 +129,26 @@ function weeklyWindows(result) {
   return out;
 }
 
+// Free rate-limit resets ChatGPT has granted (rateLimitResetCredits), grouped by title:
+// how many are available and the soonest use-by date. Undefined when the answer has none of this.
+function heldResets(result, nowMs) {
+  const rc = result?.rateLimitResetCredits;
+  if (!rc || typeof rc !== 'object' || !Array.isArray(rc.credits)) return undefined;
+  const byName = new Map();
+  for (const c of rc.credits) {
+    if (!c || typeof c !== 'object' || c.status !== 'available') continue;
+    const ends = toIsoUtc(c.expiresAt);
+    if (ends && Date.parse(ends) <= nowMs) continue;
+    const title = typeof c.title === 'string' && c.title.trim() ? c.title.trim().slice(0, 60) : 'Full reset';
+    const name = title[0].toLowerCase() + title.slice(1);
+    const cur = byName.get(name) ?? { name, count: 0, expires_at: null };
+    cur.count += 1;
+    if (ends && (!cur.expires_at || Date.parse(ends) < Date.parse(cur.expires_at))) cur.expires_at = ends;
+    byName.set(name, cur);
+  }
+  return [...byName.values()];
+}
+
 async function main() {
   let read;
   try {
@@ -158,6 +178,8 @@ async function main() {
     metrics,
     unavailable,
   };
+  const resets = heldResets(read.result, Date.now());
+  if (resets) out.resets = resets;
   process.stdout.write(JSON.stringify(out) + '\n');
   process.exit(0);
 }

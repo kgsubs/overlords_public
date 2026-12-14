@@ -65,3 +65,15 @@ test('codex collector reports a missing weekly window as unavailable', () => {
   assert.deepEqual(out.metrics, []);
   assert.equal(out.unavailable[0].id, 'codex.week');
 });
+
+test('codex collector reports available reset credits, grouped, soonest use-by first', () => {
+  const reset = 1893456000;
+  const credit = (status, expiresAt) => ({ id: 'x', resetType: 'codexRateLimits', status, grantedAt: reset - 86400, expiresAt, title: 'Full reset' });
+  const out = run({
+    rateLimits: { limitId: 'codex', primary: { usedPercent: 10, windowDurationMins: 10080, resetsAt: reset } },
+    rateLimitResetCredits: { availableCount: 2, credits: [credit('available', reset + 7200), credit('available', reset + 3600), credit('used', reset + 60)] },
+  });
+  assert.deepEqual(out.resets, [{ name: 'full reset', count: 2, expires_at: '2030-01-01T01:00:00.000Z' }]);
+  const none = run({ rateLimits: { limitId: 'codex', primary: { usedPercent: 10, windowDurationMins: 10080, resetsAt: reset } } });
+  assert.equal(none.resets, undefined);
+});

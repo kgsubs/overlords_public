@@ -57,6 +57,19 @@ export function validateCollectorOutput(stdout, provider) {
       reason: text(u.reason, 'reason', { max: 300 }),
     });
   }
+  // Optional: resets held, by kind. Absent means the source did not say; [] means none held.
+  if (o.resets !== undefined) {
+    if (!Array.isArray(o.resets) || o.resets.length > 10) fail('resets must be a short array');
+    out.resets = o.resets.map((r) => {
+      if (!r || typeof r !== 'object') fail('bad reset entry');
+      if (!Number.isInteger(r.count) || r.count < 0 || r.count > 1000) fail('reset count out of range');
+      return {
+        name: text(r.name, 'reset name', { max: 60 }),
+        count: r.count,
+        expires_at: r.expires_at === null || r.expires_at === undefined ? null : isoDate(r.expires_at, 'reset expires_at'),
+      };
+    });
+  }
   return out;
 }
 

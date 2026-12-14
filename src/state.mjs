@@ -47,7 +47,11 @@ export class UsageState {
     for (const id of Object.keys(this.data.metrics)) {
       if (id.startsWith(`${provider}.`) && !ids.includes(id)) delete this.data.metrics[id];
     }
+    // Held resets: kept from the last answer that reported them.
+    const prevResets = this.data.providers[provider]?.resets ?? null;
+    const resets = result.resets !== undefined ? { list: result.resets, observed_at: result.collected_at } : prevResets;
     this.data.providers[provider] = {
+      resets,
       method: result.method,
       freshness: result.freshness,
       freshness_note: result.freshness_note,

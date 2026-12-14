@@ -63,8 +63,7 @@ test('integration, server mode', async (t) => {
       assert.equal(byId['claude.model.fable'].remaining_percent, null);
       assert.equal(byId['codex.week'].status, 'stale');
       assert.equal(byId['codex.week'].remaining_percent, 59);
-      assert.equal(d.providers[0].title, 'Claude');
-      assert.equal(d.providers[1].title, 'ChatGPT Codex');
+      assert.deepEqual(d.providers.map((p) => p.title), ['Google Antigravity', 'Claude', 'ChatGPT Codex']);
     });
     await t.test('dashboard page and assets when signed in', () => {
       const h = ['-H', `Cookie: __Host-overlords=${cookie}`];
@@ -133,7 +132,7 @@ test('integration, local mode: no password, no login', async (t) => {
       assert.equal(curl([`${base}/assets/dashboard.js`]).status, 200);
       const api = curl([`${base}/api/usage`]);
       assert.equal(api.status, 200);
-      assert.equal(JSON.parse(api.body).providers.length, 2);
+      assert.equal(JSON.parse(api.body).providers.length, 3);
     });
     await t.test('login and logout do not exist', () => {
       assert.equal(curl(['-X', 'POST', '-H', `Origin: ${ORIGIN}`, '--data', 'password=x', `${base}/login`]).status, 404);

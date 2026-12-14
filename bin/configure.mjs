@@ -11,7 +11,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_PORT, configDir, defaultConfigFile, stateDir } from '../src/config.mjs';
 import { writeFileAtomic } from '../src/password.mjs';
-import { findCodex, readClaudeCredentials } from '../src/sources.mjs';
+import { findAgy, findCodex, readClaudeCredentials } from '../src/sources.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = defaultConfigFile();
@@ -23,8 +23,20 @@ function writeConfig(cfg) {
   writeFileAtomic(file, JSON.stringify(cfg, null, 2) + '\n', 0o600, 0o700);
 }
 
+// Runs one collector once; ok when it answers. reason is its first error line.
+function tryCollector(id) {
+  try {
+    execFileSync(process.execPath, [path.join(repo, 'collectors', `${id}.mjs`)], { timeout: 45000, stdio: ['ignore', 'ignore', 'pipe'] });
+    return { ok: true, reason: '' };
+  } catch (e) {
+    const line = String(e.stderr ?? '').split(/\r?\n/).find((l) => l.trim()) ?? '';
+    return { ok: false, reason: line.replace(new RegExp(`^${id} collector: `), '').slice(0, 200) || `${id} did not answer` };
+  }
+}
+
 function detect() {
-  const found = { claude: { ok: false, reason: '' }, codex: { ok: false, reason: '' } };
+  const found = { claude: { ok: false, reason: '' }, codex: { ok: false, reason: '' }, antigravity: { ok: false, reason: '' } };
+  found.antigravity = findAgy() ? tryCollector('antigravity') : { ok: false, reason: 'the Antigravity CLI (agy) was not found' };
   try {
     readClaudeCredentials();
     found.claude.ok = true;
@@ -56,25 +68,37 @@ if (cmd === 'init') {
     }
   }
   const found = detect();
-  for (const id of ['claude', 'codex']) {
+  for (const id of ['claude', 'codex', 'antigravity']) {
     console.log(found[id].ok ? `${id}: found` : `${id}: not available (${found[id].reason})`);
   }
   const existing = readConfig();
   if (existing) {
+    const changes = [];
     if (port !== undefined && existing.port !== port) {
       existing.port = port;
+      changes.push(`port ${port}`);
+    }
+    // Providers added since the file was written: turn on the ones found now. Choices already made stay.
+    existing.providers = existing.providers && typeof existing.providers === 'object' ? existing.providers : {};
+    for (const id of Object.keys(found)) {
+      if (existing.providers[id] === undefined) {
+        existing.providers[id] = found[id].ok;
+        changes.push(`${id} ${found[id].ok ? 'on' : 'off'}`);
+      }
+    }
+    if (changes.length) {
       writeConfig(existing);
-      console.log(`Config file updated with port ${port}: ${file}`);
+      console.log(`Config file updated (${changes.join(', ')}): ${file}`);
     } else {
       console.log(`Config file kept as it is: ${file}`);
     }
   } else {
-    if (!found.claude.ok && !found.codex.ok) {
-      console.error('Neither Claude Code nor Codex is signed in on this computer. Sign in to one of them, then run this again.');
+    if (!found.claude.ok && !found.codex.ok && !found.antigravity.ok) {
+      console.error('None of Claude Code, Codex or the Antigravity CLI is signed in on this computer. Sign in to one of them, then run this again.');
       process.exit(1);
     }
     writeConfig({
-      providers: { claude: found.claude.ok, codex: found.codex.ok },
+      providers: { claude: found.claude.ok, codex: found.codex.ok, antigravity: found.antigravity.ok },
       port: port ?? DEFAULT_PORT,
       host: '127.0.0.1',
       mode: 'local',

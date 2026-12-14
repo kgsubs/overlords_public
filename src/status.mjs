@@ -64,8 +64,14 @@ export function buildUsage(state, intervals, nowMs, enabled = PROVIDERS.map((p) 
       if (status === 'unavailable' && !entry.reason) entry.reason = 'No reading yet.';
       return entry;
     });
+    const held = ps.resets && Array.isArray(ps.resets.list)
+      ? ps.resets.list
+        .filter((r) => r.count > 0 && !(r.expires_at && Date.parse(r.expires_at) <= nowMs))
+        .map((r) => ({ name: r.name, count: r.count, expires_at: r.expires_at, expires_display: formatLocal(r.expires_at) }))
+      : null;
     providers.push({
       provider: pid,
+      resets: held,
       title: def.title,
       method: ps.method || '',
       freshness: ps.freshness || null,
