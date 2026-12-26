@@ -14,7 +14,7 @@ Overlords is a self-hosted predictive usage dashboard for Google Antigravity, Cl
 - **Stripes** show how much you’ll likely use by reset.
 - **Vertical lines** show where cheaper plans would run out. If the solid bar reaches a line, you’d already have hit that limit. If the stripes reach it, you’d likely hit it by reset.
 
-Overlords checks usage every five minutes by default. After at least two full weeks of readings, it can suggest a cheaper plan if your recorded peaks would leave 20% of that plan’s allowance free. Google’s check includes five-hour limits. Claude and ChatGPT use weekly limits only.
+Overlords checks usage every five minutes by default. You can compare plans from the first reading.
 
 ## Run locally
 
