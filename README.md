@@ -1,6 +1,6 @@
 # BEHOLD YOUR OVERLORDS
 
-Overlords is a self-hosted dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much of each allowance you’ve used, where you’re likely to end up by reset, and whether a cheaper plan would cover the same workload.
+Overlords is a self-hosted predictive usage dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much you’ve used, where you’re likely to end up by reset, and if a cheaper plan would cover the same workload.
 
 [Set up your dashboard](#run-locally)
 
