@@ -8,8 +8,6 @@ Overlords is a self-hosted predictive usage dashboard for Google Antigravity, Cl
 
 ![The same five weekly allowances on a phone](docs/screenshots/mobile-dark.png)
 
-The screenshots show one example installation. Your cards use readings from the accounts signed in on your machine.
-
 ## What the cards show
 
 Usage and reset times come from the provider. Plan names, monthly prices, renewal dates, and cheaper-plan limits come from your configuration. The monthly total adds up the prices you enter.
