@@ -24,7 +24,8 @@ h1,h2,h3,p,ul {margin:0}
 .mast-inner,.intro,.panel-head,.head,.held li,.foot-right,.modes,.brand,.key,.key span,.foot-left,footer {display:flex;align-items:center}
 .mast-inner {justify-content:space-between;gap:20px;min-height:60px}
 .brand {gap:10px;font-weight:750;letter-spacing:-.04em;font-size:19px}
-.brand-mark {display:block;flex:none;width:32px;height:38px;color:var(--brand)}
+.brand-mark {display:block;flex:none;width:32px;height:32px;color:var(--brand)}
+.brand-mark .throne {fill:var(--muted)}
 .small,.caption,.legend,.note,.key {font-size:12px;color:var(--muted)}
 .intro {justify-content:space-between;gap:12px;margin:20px 0}
 #spend {color:var(--brand);font-size:15px}
