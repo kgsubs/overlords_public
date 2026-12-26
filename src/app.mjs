@@ -43,7 +43,12 @@ const DASH = `<!doctype html>
 <script src="/assets/theme.js"></script>
 <script src="/assets/dashboard.js" defer></script>
 </head><body>
-<header class="mast"><div class="wrap mast-inner"><h1 class="brand"><i class="brand-mark" aria-hidden="true"></i>BEHOLD YOUR OVERLORDS</h1><p id="updated" class="small"></p></div></header>
+<header class="mast"><div class="wrap mast-inner"><h1 class="brand"><svg class="brand-mark" viewBox="0 0 56 66" fill="currentColor" aria-hidden="true" focusable="false">
+<path d="M5 11h2V8L5 5l4-5 4 5-2 3v3h2v2h30v-2h2V8l-2-3 4-5 4 5-2 3v3h2v6h-3l-2 22-5-2h-2V26h-7v-5h-2v-4h-4v4h2v3H18l-1 2h-3v11l-4 2-2-22H5z"/>
+<path fill-rule="evenodd" d="M19 25h17l1 1v12l-1 1H19l-1-1V26zm2 6v2h1v1h3v-1h1v-2zm9 0v2h1v1h3v-1h1v-2z"/>
+<path d="M15 29h2v6h-2zm23 0h2v6h-2zM21 41h14l1 10H20zM11 41l4-2 5 2-4 4zM36 41l5-2 4 2-5 4zM5 44l2-2h6l1 2v5h-2v-3h-1v3H9v-3H8v3H5zm37 0 1-2h6l2 2v5h-3v-3h-1v3h-2v-3h-1v3h-2z"/>
+<path d="M0 47h4v3h12v3l-2 2v11H4V54H0zm56 0h-4v3H40v3l2 2v11h10V54h4zM18 53h20l2 3v3H16v-3zm-1 8h8v5h-8zm14 0h8v5h-8z"/>
+</svg>BEHOLD YOUR OVERLORDS</h1><p id="updated" class="small"></p></div></header>
 <main class="wrap">
 <div class="intro">
 <div class="key" aria-label="Chart legend"><span><i class="solid"></i>Used</span><span><i class="striped"></i>Expected usage at reset</span><span><i class="tick"></i>Cheaper plan limit</span></div>
