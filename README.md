@@ -50,7 +50,7 @@ The authenticated `/api/usage` endpoint serves current readings and forecasts. `
 Use Node.js 20 or newer and sign in to the provider CLIs you want to track under the same OS user that runs the server. The server uses Node’s built-in modules and the dashboard uses vanilla HTML, CSS, and JavaScript.
 
 ```sh
-git clone https://github.com/kgsubs/overlords.git
+git clone https://github.com/kgsubs/overlords_public.git overlords
 cd overlords
 node bin/set-password.mjs
 npm start
