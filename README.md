@@ -1,6 +1,8 @@
 # BEHOLD YOUR OVERLORDS
 
-See how much of each AI subscription you’ve used, how much you’ll likely use by reset, and whether a cheaper plan would cover you. The three configured subscriptions total **$400/month**. [Open the dashboard](https://overlords.jakkred.dev/)
+Overlords is a self-hosted dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much of each allowance you’ve used, where you’re likely to end up by reset, and whether a cheaper plan would cover the same workload.
+
+[Set up your dashboard](#run-locally)
 
 ![Desktop dashboard with weekly usage, forecasts, and cheaper-plan markers](docs/screenshots/desktop-dark.png)
 
@@ -11,15 +13,17 @@ See how much of each AI subscription you’ve used, how much you’ll likely use
 
 </details>
 
-Both screenshots show the December 25, 2026 readings at 11:10 p.m. EST.
+The screenshots show one example installation. Your cards use readings from the accounts signed in on your machine.
 
 ## What the cards show
 
-| Subscription | Weekly readings | Cheaper plans on the same scale |
+Usage and reset times come from the provider. Plan names, monthly prices, renewal dates, and cheaper-plan limits come from your configuration. The monthly total adds up the prices you enter.
+
+| Provider | Weekly allowances shown | Comparison in the bundled configuration |
 | --- | --- | --- |
-| Google AI Ultra · $100/mo | Gemini and Claude/GPT have separate rows. | AI Pro ($20/mo) has a marker at 20% on both rows. |
-| Claude Ultra · $200/mo | All models and Fable have separate rows. | For all models, Pro ($20/mo) is at 10% and Max 5x ($100/mo) is at 50%. Max also has a 50% marker for Fable. Pro would need paid credits for Fable. |
-| ChatGPT Pro 100 · $100/mo | One weekly limit. | The Plus ($20/mo) marker uses an **assumed** weekly limit of 15% of Pro 100. |
+| Google Antigravity | Gemini and Claude/GPT | On the Ultra card, AI Pro is marked at 20% of each allowance. |
+| Claude Code | All models and Fable | On the Ultra card, Pro is marked at 10% for all models and Max 5x at 50%. Fable on Pro requires paid credits. |
+| ChatGPT Codex | Weekly limit | On the Pro 100 card, Plus is marked at an **estimated** 15% of the weekly allowance. |
 
 Each bar spans 0–100% of the allowance you pay for. The **solid fill** is how much you’ve used. The **stripes** show where you’d finish at your current pace. If the solid fill reaches a cheaper plan’s marker, you’d already have used up that plan’s allowance. If only the stripes cross it, you’d likely run out before reset. The marker and its sentence turn orange when you’d hit the limit and green when you’d stay under it.
 
@@ -47,20 +51,21 @@ The authenticated `/api/usage` endpoint serves current readings and forecasts. `
 
 ## Run locally
 
-Use Node.js 20 or newer and sign in to the provider CLIs you want to track under the same OS user that runs the server. The server uses Node’s built-in modules and the dashboard uses vanilla HTML, CSS, and JavaScript.
+Install Node.js 20 or newer. Sign in to the provider CLIs you use (`agy`, `claude`, or `codex`) as the OS user that will run Overlords.
 
-```sh
-git clone https://github.com/kgsubs/overlords_public.git overlords
-cd overlords
-node bin/set-password.mjs
-npm start
-```
+1. Clone the repository and set a dashboard password in an interactive terminal.
 
-Set the password in an interactive terminal. Its scrypt hash is stored in `~/.config/overlords/password.json` by default. Open [the local dashboard](http://127.0.0.1:8310).
+   ```sh
+   git clone https://github.com/kgsubs/overlords_public.git overlords
+   cd overlords
+   node bin/set-password.mjs
+   ```
 
-## Configure and deploy
+2. In `PROVIDERS`, set each plan’s `title`, monthly `price`, and `renews` date (`YYYY-MM-DD`) to match your subscription. Check the cheaper plans under `tiers`. For example, `max_pct: 20` means the cheaper plan would cover one fifth of the current allowance. [Provider configuration](src/config.mjs)
 
-Edit [the provider configuration](src/config.mjs) to change plan names, monthly prices, renewal dates, allowance rows, or comparison thresholds. The same file defines the default bind address, storage paths, and collector intervals.
+3. Run `npm start`, open [your local dashboard](http://127.0.0.1:8310), and sign in with the password you set. A provider without a usable reading will show as unavailable.
+
+## Deploy on your own domain
 
 For an HTTPS reverse proxy, keep the app bound to loopback and set `PUBLIC_ORIGIN` to the browser-facing origin. For example, from the repository root with PM2 installed:
 
@@ -68,7 +73,7 @@ For an HTTPS reverse proxy, keep the app bound to loopback and set `PUBLIC_ORIGI
 env PUBLIC_ORIGIN=https://your-domain.example pm2 start server.mjs --name overlords
 ```
 
-For proxy-managed SSO, set `SSO_ALLOWED_EMAIL` to the allowed account and configure the trusted proxy to replace the incoming `X-Auth-Request-Email` header with the authenticated email. The current hosted dashboard uses `overlords.jakkred.dev`. The [checked-in nginx installer](deploy/enable.fish) targets the older `overlords.keigowda.com` domain.
+For proxy-managed SSO, set `SSO_ALLOWED_EMAIL` to the allowed account and configure the trusted proxy to replace the incoming `X-Auth-Request-Email` header with the authenticated email. If you reuse the scripts in `deploy/`, adapt their checkout paths and domain to your machine first.
 
 ## Tests
 
@@ -78,4 +83,4 @@ node --test tests/dashboard.test.mjs
 env PUBLIC_ORIGIN=https://overlords.keigowda.com node --test tests/integration.test.mjs
 ```
 
-The integration suite starts a local server with test collectors. Its login and logout requests use the older domain as a fixed test origin.
+The integration suite runs locally with test collectors. The origin in the test command must match its fixture, regardless of the domain you deploy to.
