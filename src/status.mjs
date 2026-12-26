@@ -43,7 +43,8 @@ export function remainingPercent(used) {
 }
 
 export function remainingExact(used) {
-  return Math.round(Math.min(100, Math.max(0, 100 - used)) * 10) / 10;
+  const used1 = Math.round(Math.min(100, Math.max(0, used)) * 10) / 10;
+  return Math.round((100 - used1) * 10) / 10;
 }
 
 function computePace(used, resetsAt, windowHours, nowMs) {

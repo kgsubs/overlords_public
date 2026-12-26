@@ -6,7 +6,7 @@ import path from 'node:path';
 import { hashPassword, verifyPassword, fingerprint, writePasswordFile, PasswordStore } from '../src/password.mjs';
 import { SessionStore, SESSION_MS } from '../src/sessions.mjs';
 import { Throttle, originAllowed } from '../src/security.mjs';
-import { metricStatus, remainingPercent, buildUsage, formatET, nextRenewal } from '../src/status.mjs';
+import { metricStatus, remainingPercent, remainingExact, buildUsage, formatET, nextRenewal } from '../src/status.mjs';
 import { validateCollectorOutput, sanitizeStderr } from '../src/validate.mjs';
 import { UsageState } from '../src/state.mjs';
 import { UsageLedger } from '../src/ledger.mjs';
@@ -123,6 +123,7 @@ test('remaining percent', () => {
   assert.equal(remainingPercent(33.4), 67);
   assert.equal(remainingPercent(150), 0);
   assert.equal(remainingPercent(-5), 100);
+  assert.equal(remainingExact(19.55), 80.4);
 });
 
 test('time format in New York', () => {

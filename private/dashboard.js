@@ -182,9 +182,11 @@ function updateMetric(r, m, tiers) {
   show(r.badge, stale);
   if (ok) {
     const used = typeof m.used_percent === 'number' ? m.used_percent : 100 - m.remaining_percent;
+    const used1 = Math.round(Math.min(100, Math.max(0, used)) * 10) / 10;
+    const left1 = Math.round((100 - used1) * 10) / 10;
 
-    setText(r.value, fmtPct(used) + ' used');
-    setText(r.caption, fmtPct(m.remaining_exact, m.remaining_percent) + ' left');
+    setText(r.value, fmtPct(used1) + ' used');
+    setText(r.caption, fmtPct(left1) + ' left');
     show(r.right, Boolean(m.resets_at));
     setText(r.cd, m.resets_at ? 'Resets in ' + resetsIn(Date.parse(m.resets_at) - Date.now()) : '');
     setText(r.until, m.resets_at ? `${fmtDateTime.format(new Date(m.resets_at))} ET` : '');
@@ -197,7 +199,7 @@ function updateMetric(r, m, tiers) {
     } else if (m.pace?.projected_used_percent > 100) {
       if (used < 100) bits.push('Likely to run out before reset');
     } else if (m.pace?.projected_used_percent != null) {
-      bits.push(`${Math.floor(m.pace.projected_used_percent)}% projected by reset`);
+      bits.push(`${Math.round(m.pace.projected_used_percent)}% projected by reset`);
     }
     if (m.window_hours === 168 && !m.pace && !stale) bits.push('No estimate for this week yet');
     if (m.window_hours === 168 && m.pace?.projected_used_percent === null) bits.push('Too early to estimate this week’s usage');
