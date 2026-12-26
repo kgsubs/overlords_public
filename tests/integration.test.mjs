@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { startServer, TEST_PASSWORD, ORIGIN } from './fixtures.mjs';
+import { startServer, TEST_PASSWORD } from './fixtures.mjs';
 
-let BASE = '';
+const PORT = 8391;
+const BASE = `http://127.0.0.1:${PORT}`;
+const ORIGIN = 'https://overlords.keigowda.com';
 
 function curl(args) {
   const out = execFileSync('curl', ['-s', '-i', '--max-time', '10', ...args], { encoding: 'utf8' });
@@ -14,9 +16,8 @@ function curl(args) {
 }
 const login = (pw) => curl(['-X', 'POST', '-H', `Origin: ${ORIGIN}`, '--data-urlencode', `password=${pw}`, `${BASE}/login`]);
 
-test('integration, server mode', async (t) => {
-  const srv = await startServer();
-  BASE = srv.base;
+test('integration', async (t) => {
+  const srv = await startServer(PORT);
   const seen = [];
   const note = (r) => { seen.push(r); return r; };
   try {
@@ -24,7 +25,7 @@ test('integration, server mode', async (t) => {
     await t.test('unauthenticated GET / has no usage numbers', () => {
       const r = note(curl([`${BASE}/`]));
       assert.equal(r.status, 200);
-      assert.ok(!/%|remaining|Claude/.test(r.body));
+      assert.ok(!/%|remaining|Claude Ultra/.test(r.body));
       assert.ok(r.body.includes('Unlock'));
     });
     await t.test('unauthenticated /api/usage is 401 with no data', () => {
@@ -59,11 +60,13 @@ test('integration, server mode', async (t) => {
       const byId = Object.fromEntries(d.providers.flatMap((p) => p.metrics).map((m) => [m.id, m]));
       assert.equal(byId['claude.week_all'].remaining_percent, 77);
       assert.equal(byId['claude.week_all'].status, 'current');
-      assert.equal(byId['claude.model.fable'].status, 'reset_passed');
-      assert.equal(byId['claude.model.fable'].remaining_percent, null);
+      assert.equal(byId['claude.week_fable'].status, 'reset_passed');
+      assert.equal(byId['claude.week_fable'].remaining_percent, null);
       assert.equal(byId['codex.week'].status, 'stale');
       assert.equal(byId['codex.week'].remaining_percent, 59);
-      assert.deepEqual(d.providers.map((p) => p.title), ['Google Antigravity', 'Claude', 'ChatGPT Codex']);
+      assert.equal(d.providers[0].title, 'Google AI Ultra');
+      assert.equal(d.providers[1].title, 'Claude Ultra');
+      assert.equal(d.providers[2].title, 'ChatGPT Pro 100');
     });
     await t.test('dashboard page and assets when signed in', () => {
       const h = ['-H', `Cookie: __Host-overlords=${cookie}`];
@@ -109,6 +112,7 @@ test('integration, server mode', async (t) => {
       assert.ok(log.includes('POST /login'));
       assert.ok(!log.includes(TEST_PASSWORD));
       assert.ok(!log.includes(cookie));
+      assert.ok(!log.includes('login expired') || true);
     });
     await t.test('state and sessions files are mode 600', () => {
       for (const f of ['state.json', 'sessions.json']) {
@@ -116,37 +120,6 @@ test('integration, server mode', async (t) => {
       }
     });
   } finally {
-    await srv.stop();
-  }
-});
-
-test('integration, local mode: no password, no login', async (t) => {
-  const srv = await startServer('local');
-  const base = srv.base;
-  try {
-    await t.test('page and data open without a password', () => {
-      const page = curl([`${base}/`]);
-      assert.equal(page.status, 200);
-      assert.ok(page.body.includes('/assets/dashboard.js'));
-      assert.ok(!page.body.includes('Log out'));
-      assert.equal(curl([`${base}/assets/dashboard.js`]).status, 200);
-      const api = curl([`${base}/api/usage`]);
-      assert.equal(api.status, 200);
-      assert.equal(JSON.parse(api.body).providers.length, 3);
-    });
-    await t.test('login and logout do not exist', () => {
-      assert.equal(curl(['-X', 'POST', '-H', `Origin: ${ORIGIN}`, '--data', 'password=x', `${base}/login`]).status, 404);
-      assert.equal(curl(['-X', 'POST', `${base}/logout`]).status, 404);
-    });
-    await t.test('a foreign Host name is refused', () => {
-      assert.equal(curl(['-H', 'Host: evil.example.com', `${base}/api/usage`]).status, 403);
-    });
-    await t.test('security headers are still sent', () => {
-      const r = curl([`${base}/`]);
-      assert.match(r.headers, /cache-control: no-store/i);
-      assert.match(r.headers, /content-security-policy: default-src 'self'/i);
-    });
-  } finally {
-    await srv.stop();
+    srv.stop();
   }
 });

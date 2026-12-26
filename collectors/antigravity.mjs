@@ -1,12 +1,14 @@
 // Antigravity allowance collector.
 // Runs the installed Antigravity CLI's own quota command, `agy usage --json`, and reads its buckets.
 // Read-only. Sends no model prompt (the command reports 0 tokens). Never prints secrets or raw bodies.
-// Output contract: see docs/data-sources.md
+// Output contract: see /home/dev/repos/overlords/docs/data-sources.md
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import os from 'node:os';
-import { findAgy } from '../src/sources.mjs';
+import path from 'node:path';
 
-const AGY_BIN = findAgy();
+const AGY_BIN = [path.join(os.homedir(), '.local', 'bin', 'agy'), '/usr/local/bin/agy', '/usr/bin/agy']
+  .find((p) => fs.existsSync(p));
 const HARD_DEADLINE_MS = 40000;
 const RUN_TIMEOUT_MS = 30000;
 
@@ -60,8 +62,11 @@ async function main() {
 
   const buckets = [];
   for (const g of groups) {
+    const groupDesc = typeof g?.description === 'string'
+      ? g.description.replace(/^Models within this group:\s*/i, '').trim().slice(0, 200)
+      : '';
     for (const b of Array.isArray(g?.buckets) ? g.buckets : []) {
-      if (b && typeof b === 'object') buckets.push({ group: typeof g.name === 'string' ? g.name : '', b });
+      if (b && typeof b === 'object') buckets.push({ group: typeof g.name === 'string' ? g.name : '', groupDesc, b });
     }
   }
 
@@ -72,14 +77,16 @@ async function main() {
       buckets.find((x) => w.group.test(x.group) && x.b.window === w.window);
     const frac = hit?.b.remaining_fraction;
     if (typeof frac === 'number' && Number.isFinite(frac) && frac >= 0 && frac <= 1) {
-      metrics.push({
+      const entry = {
         id: w.id,
         label: w.label,
         used_percent: Math.round((1 - frac) * 10000) / 100,
         // agy leaves reset_time out when the bucket is full; there is then no reset to show.
         resets_at: toIsoUtc(hit.b.reset_time),
         observed_at: at,
-      });
+      };
+      if (hit.groupDesc) entry.models = hit.groupDesc;
+      metrics.push(entry);
     } else {
       unavailable.push({ id: w.id, label: w.label, reason: `agy usage reported no ${w.label} limit for this account` });
     }

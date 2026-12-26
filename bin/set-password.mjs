@@ -1,8 +1,8 @@
 #!/usr/bin/env node
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { defaultPasswordFile } from '../src/config.mjs';
 import { writePasswordFile } from '../src/password.mjs';
 
 export function readHidden(prompt, input = process.stdin, output = process.stdout) {
@@ -42,7 +42,7 @@ async function main() {
     console.error('Run this in a real terminal.');
     process.exit(1);
   }
-  const file = defaultPasswordFile();
+  const file = process.env.PASSWORD_FILE || path.join(os.homedir(), '.config/overlords/password.json');
   let a;
   let b;
   try {

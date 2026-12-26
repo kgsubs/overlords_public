@@ -7,6 +7,7 @@ import { SessionStore, SESSION_MS } from './sessions.mjs';
 import { originAllowed, Throttle } from './security.mjs';
 import { UsageState } from './state.mjs';
 import { buildUsage } from './status.mjs';
+import { buildPlanFit } from './planfit.mjs';
 
 const COOKIE = '__Host-overlords';
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'";
@@ -17,12 +18,12 @@ function loginPage(message) {
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Overlords</title>
+<title>BEHOLD YOUR OVERLORDS</title>
 <link rel="stylesheet" href="/assets/login.css">
 <script src="/assets/theme.js"></script>
 </head><body>
 <main class="gate">
-<h1>Overlords</h1>
+<h1>BEHOLD YOUR OVERLORDS</h1>
 ${message ? `<p class="msg" role="alert">${message}</p>` : ''}
 <form method="post" action="/login">
 <label for="password">Password</label>
@@ -33,29 +34,33 @@ ${message ? `<p class="msg" role="alert">${message}</p>` : ''}
 `;
 }
 
-const dashPage = (withLogout) => `<!doctype html>
+const DASH = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Overlords</title>
+<title>BEHOLD YOUR OVERLORDS</title>
 <link rel="stylesheet" href="/assets/dashboard.css">
 <script src="/assets/theme.js"></script>
 <script src="/assets/dashboard.js" defer></script>
 </head><body>
-<header>
-<p id="updated" class="small"></p>
-${withLogout ? '<form method="post" action="/logout"><button type="submit" class="link">Log out</button></form>' : ''}
-</header>
-<main id="panels" class="panels" aria-live="polite"><p class="small">Loading...</p></main>
-<footer>
+<header class="mast"><div class="wrap mast-inner"><h1 class="brand"><i class="brand-mark" aria-hidden="true"></i>BEHOLD YOUR OVERLORDS</h1><p id="updated" class="small"></p></div></header>
+<main class="wrap">
+<div class="intro">
+<div class="key" aria-label="Chart legend"><span><i class="solid"></i>Used</span><span><i class="striped"></i>Expected usage at reset</span><span><i class="tick"></i>Cheaper plan limit</span></div>
+<p id="spend"></p></div>
+<div id="panels" class="panels"><p class="small" role="status">Loading subscriptions…</p></div>
+</main>
+<footer class="wrap">
 <div class="foot-left">
-<p id="read" class="small"></p>
 <p id="checks" class="small"></p>
-<details id="details" class="hidden"><summary>Collection details</summary><p id="details-text" class="small"></p></details>
+<div id="details" class="hidden"><p id="details-text" class="small"></p></div>
 </div>
+<div class="foot-right">
+<form method="post" action="/logout"><button type="submit" class="link">Log out</button></form>
 <div class="modes" role="group" aria-label="Colour mode">
 <button type="button" id="theme-light" class="mode" aria-pressed="false" aria-label="Light mode" title="Light mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
 <button type="button" id="theme-dark" class="mode" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+</div>
 </div>
 </footer>
 </body></html>
@@ -98,15 +103,12 @@ function readBody(req, limit) {
 export function createApp(cfg, deps = {}) {
   const now = deps.now || Date.now;
   const log = deps.log || ((s) => console.log(s));
-  const local = cfg.mode !== 'server';
-  const DASH = dashPage(!local);
-  const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
   const passwords = new PasswordStore(cfg.passwordFile);
   const sessions = new SessionStore(path.join(cfg.stateDir, 'sessions.json'), now);
   const throttle = new Throttle(now);
   const state = new UsageState(cfg.stateDir);
   const collectors = new Collectors({
-    dir: cfg.collectorDir, providers: cfg.enabled, intervals: cfg.intervals, state, now, run: deps.run,
+    dir: cfg.collectorDir, intervals: cfg.intervals, state, now, run: deps.run,
     log: (s) => log(`${new Date(now()).toISOString()} ${s}`),
   });
   const assetDir = (d, f) => path.join(cfg.repo, d, f);
@@ -140,7 +142,8 @@ export function createApp(cfg, deps = {}) {
     return req.socket.remoteAddress || 'unknown';
   }
   function signedIn(req) {
-    if (local) return true;
+    const ssoEmail = req.headers['x-auth-request-email'];
+    if (cfg.ssoAllowedEmail && typeof ssoEmail === 'string' && ssoEmail.toLowerCase() === cfg.ssoAllowedEmail) return true;
     const rec = passwords.current();
     if (!rec) return false;
     return sessions.validate(parseCookies(req.headers.cookie)[COOKIE], fingerprint(rec));
@@ -151,11 +154,6 @@ export function createApp(cfg, deps = {}) {
     const path_ = (req.url || '/').split('?')[0];
     const m = req.method;
 
-    // Local mode has no password, so only loopback host names are answered (blocks DNS rebinding).
-    if (local) {
-      const host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-      if (!loopbackHosts.has(host)) return send(res, 403, 'Forbidden', 'text/plain; charset=utf-8');
-    }
     if (m === 'GET' && path_ === '/') {
       if (signedIn(req)) return send(res, 200, DASH);
       return send(res, 200, loginPage(passwords.current() ? '' : 'No password set yet.'));
@@ -167,10 +165,13 @@ export function createApp(cfg, deps = {}) {
     }
     if (m === 'GET' && path_ === '/api/usage') {
       if (!signedIn(req)) return sendJson(res, 401, { error: 'unauthorized' });
-      const usage = buildUsage(state.data, cfg.intervals, now(), cfg.enabled);
+      const usage = buildUsage(state.data, cfg.intervals, now(), state.ledger.data.daily);
       return sendJson(res, 200, usage);
     }
-    if (local && m === 'POST') return send(res, 404, 'Not found', 'text/plain; charset=utf-8');
+    if (m === 'GET' && path_ === '/api/history') {
+      if (!signedIn(req)) return sendJson(res, 401, { error: 'unauthorized' });
+      return sendJson(res, 200, buildPlanFit(state.ledger.data, state.data, now()));
+    }
     if (m === 'POST' && path_ === '/login') {
       if (!originAllowed(req.headers, cfg.publicOrigin)) return send(res, 403, 'Forbidden', 'text/plain; charset=utf-8');
       const ip = clientIp(req);

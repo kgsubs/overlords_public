@@ -19,7 +19,7 @@ test('dashboard never shows a pre-reset percentage once the reset time passes, e
   const ids = { panels: node(), updated: node(), checks: node(), details: node(), 'details-text': node() };
   const metric = { id: 'codex.week', label: 'Weekly limit', status: 'current', remaining_percent: 77, used_percent: 23,
     resets_at: new Date(Date.now() + 150).toISOString(), resets_display: 'soon', observed_display: 'now' };
-  const data = { generated_display: 'now', providers: [{ provider: 'codex', title: 'ChatGPT Codex', freshness_note: '', interval_sec: 300, metrics: [metric] }] };
+  const data = { generated_display: 'now', providers: [{ title: 'ChatGPT Pro 100', freshness_note: '', interval_sec: 300, metrics: [metric] }] };
   let tick;
   let fetchImpl = async () => ({ ok: true, status: 200, json: async () => data });
   const ctx = vm.createContext({

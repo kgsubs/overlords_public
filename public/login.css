@@ -1,7 +1,7 @@
 /* Braid design system, "docs" theme (braid-design-system 34.12.0): TextField, Button and Alert, as plain CSS. */
 :root {
   color-scheme: light dark;
-  --font: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font: Arial, sans-serif;
   --body: #F3F5F7; --surface: #fff; --ink: #2E3849; --strong: #0E131B; --mute: #5A6881;
   --field: #838FA5; --accent: #3148C9; --accent-hover: #2c41b4; --accent-active: #2433A7;
   --on-accent: #fff; --alert-bg: #FFE3E2; --alert-ink: #B91E1E; --alert-edge: #DC2C2D;

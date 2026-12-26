@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
+import { PROVIDERS } from './config.mjs';
 import { sanitizeStderr, validateCollectorOutput } from './validate.mjs';
 
 export const TIMEOUT_MS = 45_000;
@@ -15,9 +16,8 @@ function defaultRun(file) {
 
 // Runs each provider's collector on its own timer; never two copies of one provider at once.
 export class Collectors {
-  constructor({ dir, providers, intervals, state, log = () => {}, run = defaultRun, now = Date.now }) {
+  constructor({ dir, intervals, state, log = () => {}, run = defaultRun, now = Date.now }) {
     this.dir = dir;
-    this.providers = providers;
     this.intervals = intervals;
     this.state = state;
     this.log = log;
@@ -64,7 +64,7 @@ export class Collectors {
     }
   }
   start() {
-    for (const provider of this.providers) {
+    for (const provider of Object.keys(PROVIDERS)) {
       const loop = async () => {
         if (this.stopped) return;
         await this.runOnce(provider);

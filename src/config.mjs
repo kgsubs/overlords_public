@@ -1,87 +1,77 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HOME = process.env.HOME || '/home/dev';
 
-export const APP = 'overlords';
-export const DEFAULT_PORT = 8310;
-
-// Providers and their panel titles, in display order. Metric ids come from the collectors.
-export const PROVIDERS = [
-  { id: 'antigravity', title: 'Google Antigravity' },
-  { id: 'claude', title: 'Claude' },
-  { id: 'codex', title: 'ChatGPT Codex' },
-];
-
-// Settings and password: OVERLORDS_CONFIG_DIR, else $XDG_CONFIG_HOME/overlords, else ~/.config/overlords.
-export function configDir(env = process.env) {
-  if (env.OVERLORDS_CONFIG_DIR) return env.OVERLORDS_CONFIG_DIR;
-  return path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), APP);
-}
-
-// Readings and sign-ins: OVERLORDS_STATE_DIR, else $XDG_STATE_HOME/overlords, else ~/.local/state/overlords.
-export function stateDir(env = process.env) {
-  if (env.OVERLORDS_STATE_DIR) return env.OVERLORDS_STATE_DIR;
-  return path.join(env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), APP);
-}
-
-export const defaultConfigFile = (env = process.env) => env.CONFIG_FILE || path.join(configDir(env), 'config.json');
-export const defaultPasswordFile = (env = process.env) => env.PASSWORD_FILE || path.join(configDir(env), 'password.json');
-
-function intVal(v, dflt) {
+function intEnv(v, dflt) {
   const n = Number.parseInt(v ?? '', 10);
-  return Number.isFinite(n) && n > 0 && n < 65536 ? n : dflt;
+  return Number.isFinite(n) && n > 0 ? n : dflt;
 }
 
-export function isLoopback(host) {
-  return host === '127.0.0.1' || host === 'localhost' || host === '::1';
-}
-
-function readFileConfig(file) {
-  try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  } catch {
-    return {};
-  }
-}
-
-// Order of precedence: environment, then the config file, then defaults.
 export function loadConfig(env = process.env) {
-  const configFile = defaultConfigFile(env);
-  const file = readFileConfig(configFile);
-  const port = intVal(env.PORT ?? file.port, DEFAULT_PORT);
-  const host = env.HOST || (typeof file.host === 'string' && file.host) || '127.0.0.1';
-  const mode = (env.MODE || file.mode) === 'server' ? 'server' : 'local';
-  const flags = file.providers && typeof file.providers === 'object' ? file.providers : {};
-  const enabled = env.PROVIDERS !== undefined
-    ? env.PROVIDERS.split(',').map((s) => s.trim()).filter((s) => PROVIDERS.some((p) => p.id === s))
-    // A provider missing from the file's list is on; running the installer again writes new ones in (see bin/configure.mjs).
-    : PROVIDERS.filter((p) => flags[p.id] !== false).map((p) => p.id);
-  const intervals = {};
-  for (const p of PROVIDERS) intervals[p.id] = intVal(env[`${p.id.toUpperCase()}_INTERVAL_SEC`], 300);
   return {
     repo,
-    configFile,
-    port,
-    host,
-    mode,
-    enabled,
-    stateDir: stateDir(env),
-    passwordFile: defaultPasswordFile(env),
+    port: intEnv(env.PORT, 8310),
+    host: env.HOST || '127.0.0.1',
+    stateDir: env.STATE_DIR || path.join(HOME, '.local/state/overlords'),
+    passwordFile: env.PASSWORD_FILE || path.join(HOME, '.config/overlords/password.json'),
     collectorDir: env.COLLECTOR_DIR || path.join(repo, 'collectors'),
-    publicOrigin: env.PUBLIC_ORIGIN || (typeof file.publicOrigin === 'string' && file.publicOrigin) || `http://${host}:${port}`,
-    intervals,
+    publicOrigin: env.PUBLIC_ORIGIN || 'http://127.0.0.1:8310',
+    ssoAllowedEmail: (env.SSO_ALLOWED_EMAIL || '').trim().toLowerCase(),
+    intervals: {
+      claude: intEnv(env.CLAUDE_INTERVAL_SEC, 300),
+      codex: intEnv(env.CODEX_INTERVAL_SEC, 300),
+      antigravity: intEnv(env.ANTIGRAVITY_INTERVAL_SEC, 300),
+    },
     failDelayMs: env.FAIL_DELAY_MS !== undefined ? Number(env.FAIL_DELAY_MS) : 500,
   };
 }
 
-// A plain sentence when the settings are unsafe, otherwise ''.
-export function configProblem(cfg) {
-  if (cfg.mode === 'local' && !isLoopback(cfg.host)) {
-    return `Local mode has no password, so host must be 127.0.0.1 (it is "${cfg.host}"). Set mode to "server" and set a password, or change host.`;
-  }
-  return '';
-}
+// Providers, their panel titles and the metric ids each may report, in display order.
+// renews: the next subscription renewal date (New York calendar day) as Kei gave it. All three plans are
+// monthly, so once that day passes the page shows the same day in the following month.
+export const PROVIDERS = {
+  antigravity: {
+    title: 'Google AI Ultra',
+    price: 100,
+    renews: '2027-01-14',
+    primary_metrics: ['antigravity.gemini_week', 'antigravity.other_week'],
+    burst_metrics: ['antigravity.gemini_5h', 'antigravity.other_5h'],
+    tiers: [
+      { name: 'AI Pro', price: 20, max_pct: 20 },
+    ],
+    metrics: [
+      { id: 'antigravity.gemini_week', label: 'Gemini, weekly', window_hours: 168 },
+      { id: 'antigravity.gemini_5h', label: 'Gemini, 5 hours', window_hours: 5 },
+      { id: 'antigravity.other_week', label: 'Claude and GPT, weekly', window_hours: 168 },
+      { id: 'antigravity.other_5h', label: 'Claude and GPT, 5 hours', window_hours: 5 },
+    ],
+  },
+  claude: {
+    title: 'Claude Ultra',
+    price: 200,
+    renews: '2027-01-14',
+    primary_metrics: ['claude.week_all', 'claude.week_fable'],
+    burst_metrics: [],
+    tiers: [
+      { name: 'Pro', price: 20, max_pct: 10, excluded_metrics: ['claude.week_fable'] },
+      { name: 'Max 5x', price: 100, max_pct: 50 },
+    ],
+    metrics: [
+      { id: 'claude.week_all', label: 'Current week (all models)', window_hours: 168 },
+      { id: 'claude.week_fable', label: 'Current week (Fable)', window_hours: 168 },
+    ],
+  },
+  codex: {
+    title: 'ChatGPT Pro 100',
+    price: 100,
+    renews: '2027-01-01',
+    primary_metrics: ['codex.week'],
+    burst_metrics: [],
+    tiers: [
+      { name: 'Plus', price: 20, max_pct: 15, estimated: true },
+    ],
+    metrics: [{ id: 'codex.week', label: 'Weekly limit', window_hours: 168 }],
+  },
+};

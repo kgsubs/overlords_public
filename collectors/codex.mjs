@@ -1,15 +1,19 @@
-// Codex weekly limits collector.
+// Codex weekly allowance collector.
 // Starts the installed Codex app-server over stdio, asks account/rateLimits/read
 // (JSON-RPC: initialize -> initialized -> account/rateLimits/read), then closes it.
 // Read-only. Sends no model prompt. Never prints secrets or raw bodies.
-// Output contract: see docs/data-sources.md
+// Output contract: see /home/dev/repos/overlords/docs/data-sources.md
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import os from 'node:os';
-import { findCodex } from '../src/sources.mjs';
+import path from 'node:path';
 
-const CODEX_BIN = findCodex();
+const CODEX_BIN = [path.join(os.homedir(), '.local', 'bin', 'codex'), '/usr/local/bin/codex', '/usr/bin/codex']
+  .find((p) => fs.existsSync(p));
 const HARD_DEADLINE_MS = 40000;
 const REQUEST_TIMEOUT_MS = 20000;
+const WEEK_MINUTES = 10080;
+const DEFAULT_LABEL = 'Weekly limit';
 
 let child = null;
 
@@ -78,7 +82,7 @@ async function readRateLimits() {
 
   try {
     const init = await request(1, 'initialize', {
-      clientInfo: { name: 'overlords_collector', title: 'Overlords', version: '1.0.0' },
+      clientInfo: { name: 'overlords_collector', title: 'Overlords usage dashboard', version: '1.0.0' },
     });
     if (init.error) throw new Error('app-server refused initialize');
     send({ method: 'initialized' });
@@ -101,32 +105,20 @@ async function readRateLimits() {
   }
 }
 
-const WEEK_MINUTES = 10080;
-const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-
-// The weekly (10080-minute) window of every limit the account reports, picked by length, never by position.
-// The single-bucket view and the per-limit view are both read; the "codex" limit comes first.
-function weeklyWindows(result) {
+function findWeekly(result) {
+  // Gather every snapshot (single-bucket view plus the per-limit_id view), prefer the "codex" bucket.
   const snaps = [];
   if (result?.rateLimitsByLimitId && typeof result.rateLimitsByLimitId === 'object') {
-    for (const [key, s] of Object.entries(result.rateLimitsByLimitId)) if (s && typeof s === 'object') snaps.push({ key, s });
+    for (const [key, s] of Object.entries(result.rateLimitsByLimitId)) if (s) snaps.push({ key, s });
   }
-  if (result?.rateLimits && typeof result.rateLimits === 'object') snaps.push({ key: result.rateLimits.limitId ?? '', s: result.rateLimits });
-  snaps.sort((a, b) => (slug(b.s.limitId ?? b.key) === 'codex') - (slug(a.s.limitId ?? a.key) === 'codex'));
-  const out = [];
-  const seen = new Set();
-  for (const { key, s } of snaps) {
-    const limitId = slug(s.limitId ?? key) || 'codex';
-    const id = limitId === 'codex' ? 'codex.week' : `codex.${limitId}.week`;
-    if (seen.has(id)) continue;
-    const w = [s.primary, s.secondary].find((x) => x && typeof x === 'object' && x.windowDurationMins === WEEK_MINUTES);
-    if (!w) continue;
-    seen.add(id);
-    const name = typeof s.limitName === 'string' && s.limitName.trim() ? s.limitName.trim().slice(0, 60) : '';
-    const label = limitId === 'codex' ? name || 'Weekly limit' : `${name || limitId} (weekly)`;
-    out.push({ id, label, w });
+  if (result?.rateLimits) snaps.push({ key: result.rateLimits.limitId ?? '', s: result.rateLimits });
+  snaps.sort((a, b) => (b.key === 'codex') - (a.key === 'codex'));
+  for (const { s } of snaps) {
+    for (const w of [s.primary, s.secondary]) {
+      if (w && w.windowDurationMins === WEEK_MINUTES) return { window: w, snapshot: s };
+    }
   }
-  return out;
+  return null;
 }
 
 // Free rate-limit resets ChatGPT has granted (rateLimitResetCredits), grouped by title:
@@ -158,16 +150,19 @@ async function main() {
   }
   const metrics = [];
   const unavailable = [];
-  for (const { id, label, w } of weeklyWindows(read.result)) {
-    const used = w.usedPercent;
-    if (typeof used === 'number' && Number.isFinite(used) && used >= 0 && used <= 100) {
-      metrics.push({ id, label, used_percent: used, resets_at: toIsoUtc(w.resetsAt), observed_at: read.at });
-    } else {
-      unavailable.push({ id, label, reason: 'Codex reported this window without a usage figure' });
-    }
-  }
-  if (metrics.length === 0 && unavailable.length === 0) {
-    unavailable.push({ id: 'codex.week', label: 'Weekly limit', reason: 'Codex reported no 7-day (10080-minute) window for this account' });
+  const found = findWeekly(read.result);
+  const label = (typeof found?.snapshot?.limitName === 'string' && found.snapshot.limitName.trim()) || DEFAULT_LABEL;
+  const used = found?.window?.usedPercent;
+  if (found && typeof used === 'number' && Number.isFinite(used) && used >= 0 && used <= 100) {
+    metrics.push({
+      id: 'codex.week',
+      label,
+      used_percent: used,
+      resets_at: toIsoUtc(found.window.resetsAt),
+      observed_at: read.at,
+    });
+  } else {
+    unavailable.push({ id: 'codex.week', label, reason: 'Codex reported no 7-day (10080-minute) window for this account' });
   }
   const out = {
     provider: 'codex',
@@ -178,6 +173,14 @@ async function main() {
     metrics,
     unavailable,
   };
+  if (found?.snapshot?.credits && typeof found.snapshot.credits === 'object') {
+    const c = found.snapshot.credits;
+    out.overage = {
+      enabled: Boolean(c.hasCredits || c.unlimited),
+      unlimited: Boolean(c.unlimited),
+      balance_dollars: Number.isFinite(Number(c.balance)) ? Math.round(Number(c.balance) * 100) / 100 : 0,
+    };
+  }
   const resets = heldResets(read.result, Date.now());
   if (resets) out.resets = resets;
   process.stdout.write(JSON.stringify(out) + '\n');

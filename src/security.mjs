@@ -68,6 +68,6 @@ export function originAllowed(headers, allowed) {
   }
   // Under Referrer-Policy: no-referrer, browsers send Origin "null" and no Referer on the page's own
   // form posts. Sec-Fetch-Site is set by the browser itself; only "same-origin" passes ("same-site"
-  // would let other subdomains of the same site through).
+  // would let other keigowda.com subdomains through).
   return headers['sec-fetch-site'] === 'same-origin';
 }
