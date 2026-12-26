@@ -1,4 +1,4 @@
-# BEHOLD YOUR OVERLORDS
+# <img src="docs/robot-on-throne.png" width="48" height="48" align="absmiddle" alt=""> BEHOLD YOUR OVERLORDS
 
 Overlords is a self-hosted predictive usage dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much you’ve used, where you’re likely to end up by reset, and if a cheaper plan would cover the same workload.
 
