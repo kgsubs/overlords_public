@@ -59,7 +59,7 @@ function buildMetric() {
   r.meta = mk('p', 'meta');
   r.bullet = mk('div', 'bullet');
   r.bulletZones = mk('div', 'bullet-zones');
-  r.bulletPeak = mk('div', 'bullet-peak hidden');
+  r.bulletPeak = mk('div', 'bullet-peak');
   r.bulletFill = mk('div', 'bullet-fill');
   r.legend = mk('ul', 'legend');
   add(r.bullet, add(mk('div', 'bullet-track'), r.bulletPeak, r.bulletFill, r.bulletZones));
