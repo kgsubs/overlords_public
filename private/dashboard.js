@@ -120,23 +120,37 @@ function updateBullet(r, m, tiers) {
     });
   }
   show(r.legend, tiersList.length > 0);
-  const obsPeak = m.window_hours === 168 && typeof m.highest_week === 'number' ? Math.max(used, m.highest_week) : used;
+  const proj = m.pace?.projected_used_percent;
   tiersList.forEach((t, i) => {
     const est = t.estimated ? ', est.' : '';
-    const tierPct = Math.round((obsPeak / t.max_pct) * 100);
+    const tag = `${t.name} ($${t.price}/mo${est})`;
+    const usedPct = Math.round((used / t.max_pct) * 100);
+    const projPct = Number.isFinite(proj) ? Math.round((proj / t.max_pct) * 100) : null;
+    const pastMaxed = m.window_hours === 168 && typeof m.highest_week === 'number' && m.highest_week > used && m.highest_week >= t.max_pct;
+    const pastNote = pastMaxed ? ` · past week hit ${Math.round((m.highest_week / t.max_pct) * 100)}%` : '';
     let result;
     let hitsLimit = false;
     if (t.excluded_metrics?.includes(m.id)) {
       result = `${t.name} ($${t.price}/mo): doesn’t include Fable`;
       hitsLimit = true;
-    } else if (obsPeak >= t.max_pct) {
-      result = `${t.name} ($${t.price}/mo${est}): ${tierPct}% of its limit · would run out`;
+    } else if (used >= t.max_pct) {
+      result = `${tag}: would’ve maxed out by now (${usedPct}% of its limit)`;
       hitsLimit = true;
-    } else if (obsPeak >= t.max_pct * 0.8) {
-      result = `${t.name} ($${t.price}/mo${est}): ${tierPct}% of its limit · too close`;
+    } else if (projPct !== null && proj >= t.max_pct) {
+      result = `${tag}: would max out at this pace (${projPct}% by reset)`;
+      hitsLimit = true;
+    } else if (projPct !== null && proj >= t.max_pct * 0.8) {
+      result = `${tag}: looks close at this pace (${projPct}% by reset)${pastNote}`;
+      hitsLimit = true;
+    } else if (projPct !== null) {
+      result = `${tag}: looks fine at this pace (${projPct}% by reset)${pastNote}`;
+      hitsLimit = pastMaxed;
+    } else if (used >= t.max_pct * 0.8) {
+      result = `${tag}: fine so far, getting close (${usedPct}% of its limit)${pastNote}`;
       hitsLimit = true;
     } else {
-      result = `${t.name} ($${t.price}/mo${est}): ${tierPct}% of its limit · fits`;
+      result = `${tag}: fine so far (${usedPct}% of its limit)${pastNote}`;
+      hitsLimit = pastMaxed;
     }
     const { tick, label } = r.tierMarks[i];
     const tone = hitsLimit ? 'caution' : 'fits';
