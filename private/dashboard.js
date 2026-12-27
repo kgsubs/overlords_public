@@ -122,21 +122,20 @@ function updateBullet(r, m, tiers) {
   show(r.legend, tiersList.length > 0);
   const obsPeak = m.window_hours === 168 && typeof m.highest_week === 'number' ? Math.max(used, m.highest_week) : used;
   tiersList.forEach((t, i) => {
-    const capLabel = `${t.estimated ? 'est. ' : ''}${t.max_pct}% limit`;
-    const nameTag = `${t.name} ($${t.price}, ${capLabel})`;
+    const est = t.estimated ? ' (est.)' : '';
     let result;
     let hitsLimit = false;
     if (t.excluded_metrics?.includes(m.id)) {
-      result = `${t.name} ($${t.price}) excludes Fable (pay-as-you-go)`;
+      result = `${t.name} ($${t.price}/mo) doesn’t include Fable`;
       hitsLimit = true;
     } else if (obsPeak >= t.max_pct) {
-      result = `${nameTag} would’ve maxed out`;
+      result = `${t.name} ($${t.price}/mo) would’ve maxed out at ${t.max_pct}%${est}`;
       hitsLimit = true;
     } else if (obsPeak >= t.max_pct * 0.8) {
-      result = `${nameTag} is tight (within 20% of cap)`;
+      result = `${t.name} ($${t.price}/mo) is too close to its ${t.max_pct}% cap${est}`;
       hitsLimit = true;
     } else {
-      result = `${nameTag} covers your recorded usage`;
+      result = `${t.name} ($${t.price}/mo) covers your usage (${t.max_pct}% cap${est})`;
     }
     const { tick, label } = r.tierMarks[i];
     const tone = hitsLimit ? 'caution' : 'fits';

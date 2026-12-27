@@ -12,9 +12,9 @@ Overlords is a self-hosted usage dashboard for Google Antigravity, Claude Code, 
 
 - **Solid bar** shows actual usage so far this week.
 - **Shaded extension** shows your highest recorded week.
-- **Vertical lines** show where cheaper plans max out on the same 0 to 100% scale. Plans without published multipliers (Google AI Pro at 20%, ChatGPT Plus at 15%) are labeled as estimates.
+- **Vertical lines** show where a cheaper plan runs out on the same 0 to 100% scale (for example, Claude Max 5x runs out at 25% of Max 20x). Plans without published multipliers (Google AI Pro at 20%, ChatGPT Plus at 15%) are marked `(est.)`.
 
-Overlords checks usage every five minutes by default. Google's 5-hour burst limits stay hidden unless they hit 50%+. Once two full weeks are recorded, Overlords checks whether a cheaper plan would have covered your peak usage with a 20% safety buffer.
+Overlords checks usage every five minutes by default. Google's 5-hour burst limits stay hidden unless they hit 50%+. Once two full weeks are recorded, Overlords recommends a cheaper plan only if your highest week stayed comfortably below its cap (under 80% of that plan's capacity).
 
 ## Run locally
 
