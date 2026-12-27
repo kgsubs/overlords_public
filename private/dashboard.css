@@ -33,7 +33,7 @@ h1,h2,h3,p,ul {margin:0}
 .key span {gap:7px}
 .key i {width:17px;height:8px;border-radius:0}
 .solid {background:var(--good)}
-.striped,.bullet-proj {background:repeating-linear-gradient(125deg,transparent 0 3px,currentColor 3px 5px)}
+.peak-key {background:color-mix(in srgb,var(--text) 16%,transparent);border-right:2px solid var(--text)}
 .key .tick {width:12px;background:linear-gradient(90deg,transparent 44%,currentColor 44% 58%,transparent 58%);height:12px}
 .panels {display:grid;gap:16px}
 .panel {border:1px solid var(--line);background:var(--card);border-radius:0;overflow:hidden}
@@ -57,13 +57,11 @@ h2 {font-size:20px;font-weight:650;letter-spacing:-.04em}
 .caption {margin-top:3px}
 .meta {font-weight:560;font-size:13px;margin-bottom:7px}
 .bullet-track {position:relative;height:8px;background:var(--track);border-radius:0}
-.bullet-proj,.bullet-fill {position:absolute;inset:0 auto 0 0;border-radius:0}
-.bullet-fill {background:var(--tone)}
-.bullet-proj {color:var(--tone)}
-.bullet-proj.over {color:var(--critical)}
-.lane-label {display:block;font-size:12px;font-weight:600;margin-bottom:5px}
-.peak-lane {margin-top:7px}
-.bullet-zone,.peak-tick {position:absolute;z-index:1;top:-2px;bottom:-2px;width:2px;background:currentColor;box-shadow:0 0 0 1px var(--card);transform:translateX(-50%)}
+.bullet-peak,.bullet-fill {position:absolute;inset:0 auto 0 0;border-radius:0}
+.bullet-peak {z-index:0;background:color-mix(in srgb,var(--text) 16%,transparent);border-right:2px solid var(--text)}
+.bullet-fill {z-index:1;background:var(--tone)}
+.bullet-zones {position:relative;height:100%;pointer-events:none}
+.bullet-zone {position:absolute;z-index:2;top:-2px;bottom:-2px;width:2px;background:currentColor;box-shadow:0 0 0 1px var(--card);transform:translateX(-50%)}
 .legend,.held {list-style:none;padding:0}
 .legend {display:grid;gap:4px;margin-top:7px;font-size:11.5px}
 .result {font-weight:600}

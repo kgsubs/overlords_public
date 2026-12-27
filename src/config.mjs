@@ -39,7 +39,7 @@ export const PROVIDERS = {
     primary_metrics: ['antigravity.gemini_week', 'antigravity.other_week'],
     burst_metrics: ['antigravity.gemini_5h', 'antigravity.other_5h'],
     tiers: [
-      { name: 'AI Pro', price: 20, max_pct: 20 },
+      { name: 'AI Pro', price: 20, max_pct: 20, estimated: true },
     ],
     metrics: [
       { id: 'antigravity.gemini_week', label: 'Gemini, weekly', window_hours: 168 },

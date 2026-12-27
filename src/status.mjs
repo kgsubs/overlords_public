@@ -64,8 +64,15 @@ function computeDelta24h(hist, nowMs) {
   const pts = hist.filter((p) => p[0] >= nowMs - 86400e3 && p[0] <= nowMs);
   if (pts.length < 2) return null;
   let inc = 0;
+  let hw = pts[0][1];
   for (let i = 1; i < pts.length; i++) {
-    if (pts[i][1] > pts[i - 1][1]) inc += pts[i][1] - pts[i - 1][1];
+    const v = pts[i][1];
+    if (v < hw - 5) {
+      hw = v;
+    } else if (v > hw) {
+      inc += v - hw;
+      hw = v;
+    }
   }
   return Math.round(inc * 10) / 10;
 }
@@ -98,7 +105,7 @@ export function metricStatus(m, intervalSec, nowMs) {
   return 'current';
 }
 
-export function buildUsage(state, intervals, nowMs, daily = {}) {
+export function buildUsage(state, intervals, nowMs, daily = {}, cycles = {}) {
   const providers = [];
   for (const [pid, def] of Object.entries(PROVIDERS)) {
     const ps = state.providers[pid] || {};
@@ -109,11 +116,24 @@ export function buildUsage(state, intervals, nowMs, daily = {}) {
       const status = metricStatus(m, interval, nowMs);
       const good = m.last_good;
       const hist = state.history?.[id];
+      const windowHours = def.metrics[i].window_hours;
+      let highestWeek = null;
+      if (windowHours === 168) {
+        const vals = [];
+        if (good && status !== 'reset_passed' && typeof good.used_percent === 'number' && Number.isFinite(good.used_percent)) {
+          vals.push(good.used_percent);
+        }
+        for (const c of Object.values(cycles[id] || {})) {
+          if (typeof c?.peak === 'number' && Number.isFinite(c.peak)) vals.push(c.peak);
+        }
+        if (vals.length) highestWeek = Math.round(Math.max(...vals) * 10) / 10;
+      }
       const entry = {
         id,
         label: good?.label || def.metrics[i].label,
-        window_hours: def.metrics[i].window_hours,
+        window_hours: windowHours,
         today_peak: daily[id]?.[nyDayKey(nowMs)]?.peak ?? null,
+        highest_week: highestWeek,
         models: good?.models || '',
         status,
         reason: status === 'unavailable' || status === 'stale' ? m.last_attempt?.reason || '' : '',

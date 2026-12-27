@@ -50,7 +50,7 @@ const DASH = `<!doctype html>
 </svg>BEHOLD YOUR OVERLORDS</h1><p id="updated" class="small"></p></div></header>
 <main class="wrap">
 <div class="intro">
-<div class="key" aria-label="Chart legend"><span><i class="solid"></i>Used</span><span><i class="striped"></i>Expected usage at reset</span><span><i class="tick"></i>Cheaper plan limit</span></div>
+<div class="key" aria-label="Chart legend"><span><i class="solid"></i>Used this week</span><span><i class="peak-key"></i>Highest week</span><span><i class="tick"></i>Cheaper plan limit</span></div>
 <p id="spend"></p></div>
 <div id="panels" class="panels"><p class="small" role="status">Loading subscriptions…</p></div>
 </main>
@@ -169,7 +169,7 @@ export function createApp(cfg, deps = {}) {
     }
     if (m === 'GET' && path_ === '/api/usage') {
       if (!signedIn(req)) return sendJson(res, 401, { error: 'unauthorized' });
-      const usage = buildUsage(state.data, cfg.intervals, now(), state.ledger.data.daily);
+      const usage = buildUsage(state.data, cfg.intervals, now(), state.ledger.data.daily, state.ledger.data.cycles);
       return sendJson(res, 200, usage);
     }
     if (m === 'GET' && path_ === '/api/history') {

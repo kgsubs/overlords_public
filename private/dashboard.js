@@ -59,15 +59,10 @@ function buildMetric() {
   r.meta = mk('p', 'meta');
   r.bullet = mk('div', 'bullet');
   r.bulletZones = mk('div', 'bullet-zones');
-  r.bulletProj = mk('div', 'bullet-proj hidden');
+  r.bulletPeak = mk('div', 'bullet-peak hidden');
   r.bulletFill = mk('div', 'bullet-fill');
   r.legend = mk('ul', 'legend');
-  r.nowLabel = mk('span', 'lane-label');
-  r.peakLabel = mk('span', 'lane-label');
-  r.peakFill = mk('div', 'bullet-fill');
-  r.peakZones = mk('div', 'bullet-zones');
-  r.peakLane = add(mk('div', 'peak-lane'), r.peakLabel, add(mk('div', 'bullet-track'), r.peakFill, r.peakZones));
-  add(r.bullet, r.nowLabel, add(mk('div', 'bullet-track'), r.bulletZones, r.bulletProj, r.bulletFill), r.peakLane);
+  add(r.bullet, add(mk('div', 'bullet-track'), r.bulletPeak, r.bulletFill, r.bulletZones));
   r.note = mk('p', 'note');
   add(r.root, r.head, r.body, add(mk('div', 'chart'), r.meta, r.bullet, r.legend), r.note);
   return r;
@@ -101,70 +96,51 @@ function updateBullet(r, m, tiers) {
   show(r.bullet, true);
   const used = Math.min(100, Math.max(0, typeof m.used_percent === 'number' ? m.used_percent : 0));
   if (r.bulletFill.style) r.bulletFill.style.width = `${used}%`;
-  const burst = m.window_hours === 5;
-  const hasPeak = burst && Number.isFinite(m.today_peak);
-  show(r.nowLabel, burst);
-  show(r.peakLane, hasPeak);
-  if (burst) setText(r.nowLabel, `Now · ${fmtPct(used)}`);
+  const hasPeak = m.window_hours === 168 && typeof m.highest_week === 'number' && Number.isFinite(m.highest_week) && m.highest_week > used;
+  show(r.bulletPeak, hasPeak);
   if (hasPeak) {
-    setText(r.peakLabel, `Highest today · ${fmtPct(m.today_peak)}`);
-    r.peakFill.style.width = `${Math.min(100, Math.max(0, m.today_peak))}%`;
-    r.peakLane.className = 'peak-lane ' + toneFor(100 - m.today_peak);
-  }
-  const proj = m.pace?.projected_used_percent;
-  const hasProj = typeof proj === 'number' && Number.isFinite(proj) && proj > used;
-  show(r.bulletProj, hasProj);
-  if (hasProj) {
-    if (r.bulletProj.style) r.bulletProj.style.width = `${Math.min(100, proj)}%`;
-    r.bulletProj.className = proj > 100 ? 'bullet-proj over' : 'bullet-proj';
+    if (r.bulletPeak.style) r.bulletPeak.style.width = `${Math.min(100, m.highest_week)}%`;
+    r.bulletPeak.title = `Highest recorded week: ${fmtPct(m.highest_week)}`;
   }
   const tiersList = tiers || [];
   const tierKey = JSON.stringify(tiersList);
   if (r.bulletTierKey !== tierKey) {
     r.bulletTierKey = tierKey;
     r.bulletZones.replaceChildren();
-    r.peakZones.replaceChildren();
     r.legend.replaceChildren();
     r.tierMarks = tiersList.map(t => {
       const tick = mk('span', 'bullet-zone');
       tick.style.left = `${t.max_pct}%`;
       if (!t.excluded_metrics?.includes(m.id)) r.bulletZones.appendChild(tick);
       const result = mk('span', 'result');
-      result.title = tick.title = `${t.name} plan ($${t.price}/mo) has a limit of ${t.max_pct}% of this plan’s allowance.`;
+      result.title = tick.title = `${t.name} plan ($${t.price}/mo) has a${t.estimated ? 'n estimated' : ''} limit of ${t.max_pct}% of this plan’s allowance.`;
       if (t.excluded_metrics?.includes(m.id)) result.title = 'Fable on the Pro plan would use pay-as-you-go credits.';
-      if (t.estimated) result.title = tick.title = `Assumed weekly limit: ${t.max_pct}%.`;
       add(r.legend, add(mk('li'), result));
-      const peakTick = mk('span', 'peak-tick');
-      if (burst && !t.excluded_metrics?.includes(m.id)) {
-        peakTick.title = tick.title;
-        peakTick.style.left = tick.style.left;
-        r.peakZones.appendChild(peakTick);
-      }
-      return { tick, peakTick, label: result };
+      return { tick, label: result };
     });
   }
   show(r.legend, tiersList.length > 0);
+  const obsPeak = m.window_hours === 168 && typeof m.highest_week === 'number' ? Math.max(used, m.highest_week) : used;
   tiersList.forEach((t, i) => {
-    const peak = m.window_hours === 5 ? m.today_peak : null;
+    const capLabel = `${t.estimated ? 'est. ' : ''}${t.max_pct}% limit`;
+    const nameTag = `${t.name} ($${t.price}, ${capLabel})`;
     let result;
-    if (t.excluded_metrics?.includes(m.id)) result = `${t.name} plan would need paid credits to cover same Fable usage`;
-    else if (used >= t.max_pct) result = `${t.name} plan would’ve run out by now`;
-    else if (Number.isFinite(peak) && peak >= t.max_pct) result = `${t.name} plan would’ve run out today`;
-    else if (proj > t.max_pct) result = `${t.name} plan would likely run out before reset`;
-    else if (proj === t.max_pct) result = `${t.name} plan would likely run out at reset`;
-    else if (Number.isFinite(proj)) {
-      result = m.id === 'claude.week_fable'
-        ? `${t.name} plan would likely cover your Fable usage`
-        : `${t.name} plan would likely last until reset`;
-    } else if (Number.isFinite(peak)) result = `${t.name} plan would’ve covered today’s peak`;
-    else result = `${t.name} plan would’ve lasted so far`;
-    const { tick, peakTick, label } = r.tierMarks[i];
-    if (burst) result += ` (${t.max_pct}% limit)`;
-    if (t.estimated) result += ` (assuming ${t.max_pct}% weekly)`;
-    const hitsLimit = t.excluded_metrics?.includes(m.id) || used >= t.max_pct || (Number.isFinite(peak) && peak >= t.max_pct) || (Number.isFinite(proj) && proj >= t.max_pct);
+    let hitsLimit = false;
+    if (t.excluded_metrics?.includes(m.id)) {
+      result = `${t.name} ($${t.price}) excludes Fable (pay-as-you-go)`;
+      hitsLimit = true;
+    } else if (obsPeak >= t.max_pct) {
+      result = `${nameTag} would’ve maxed out`;
+      hitsLimit = true;
+    } else if (obsPeak >= t.max_pct * 0.8) {
+      result = `${nameTag} is tight (within 20% of cap)`;
+      hitsLimit = true;
+    } else {
+      result = `${nameTag} covers your recorded usage`;
+    }
+    const { tick, label } = r.tierMarks[i];
     const tone = hitsLimit ? 'caution' : 'fits';
     tick.className = 'bullet-zone ' + tone;
-    peakTick.className = 'peak-tick ' + tone;
     label.className = 'result ' + tone;
     setText(label, result);
   });
@@ -193,18 +169,15 @@ function updateMetric(r, m, tiers) {
     if (r.cd.title !== undefined) r.cd.title = m.resets_display ? `Resets ${m.resets_display}` : '';
     if (r.until.title !== undefined) r.until.title = m.resets_display ? `Resets ${m.resets_display}` : '';
     const bits = [];
-    if (used >= 100) bits.push('Current plan limit reached');
+    if (used1 >= 100) bits.push('Current plan limit reached');
     if (m.window_hours === 5) {
-      if (m.today_peak == null) bits.push('No 5-hour peak recorded today');
-    } else if (m.pace?.projected_used_percent > 100) {
-      if (used < 100) bits.push('Likely to run out before reset');
-    } else if (m.pace?.projected_used_percent != null) {
-      bits.push(`${Math.round(m.pace.projected_used_percent)}% projected by reset`);
+      bits.push(m.today_peak != null ? '5-hour burst · Today’s peak: ' + fmtPct(m.today_peak) : '5-hour burst active');
+    } else {
+      if (typeof m.delta_24h === 'number') bits.push(`Last 24h: +${fmtPct(m.delta_24h)}`);
+      if (typeof m.highest_week === 'number') bits.push(`Highest week: ${fmtPct(m.highest_week)}`);
     }
-    if (m.window_hours === 168 && !m.pace && !stale) bits.push('No estimate for this week yet');
-    if (m.window_hours === 168 && m.pace?.projected_used_percent === null) bits.push('Too early to estimate this week’s usage');
     setText(r.meta, bits.join(' · '));
-    r.meta.base = m.pace?.projected_used_percent > 100 ? 'meta pace-fast' : 'meta';
+    r.meta.base = used1 >= 85 ? 'meta pace-fast' : 'meta';
     show(r.meta, bits.length > 0);
     updateBullet(r, m, tiers);
     setText(r.note, stale ? m.reason || '' : '');
@@ -333,9 +306,10 @@ function updateHeld(pr, p) {
 }
 
 function render(data, delayed) {
-  const providers = data.providers.map(p => p.provider === 'antigravity'
-    ? { ...p, metrics: p.metrics.filter(m => m.window_hours !== 5) }
-    : p);
+  const providers = data.providers.map(p => ({
+    ...p,
+    metrics: p.metrics.filter(m => m.window_hours !== 5 || (m.status === 'current' && typeof m.used_percent === 'number' && m.used_percent >= 50)),
+  }));
   const key = providers.map((p) => `${p.provider}:${p.title}:${p.price}:${p.metrics.map((m) => m.id).join(',')}`).join('|');
   if (key !== panelOrder) {
     panelOrder = key;

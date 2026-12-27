@@ -481,3 +481,36 @@ test('UsageLedger ignores micro-dips and groups Codex sliding resets into one we
   assert.equal(Object.keys(l.data.cycles['codex.week']).length, 1);
   assert.equal(Object.values(l.data.cycles['codex.week'])[0].peak, 5);
 });
+
+test('buildUsage computes highest_week from cycles and dip-safe delta_24h', () => {
+  const now = Date.parse('2026-12-26T18:00:00Z');
+  const state = {
+    providers: {},
+    metrics: {
+      'antigravity.gemini_week': {
+        last_good: {
+          used_percent: 19.7,
+          observed_at: new Date(now).toISOString(),
+          resets_at: '2026-12-28T21:31:44Z',
+        },
+      },
+    },
+    history: {
+      'antigravity.gemini_week': [
+        [now - 6 * 3600e3, 15.0],
+        [now - 4 * 3600e3, 14.4],
+        [now - 2 * 3600e3, 15.6],
+        [now, 19.7],
+      ],
+    },
+  };
+  const cycles = {
+    'antigravity.gemini_week': {
+      '2026-12-21T21': { peak: 24.3, resets_at: '2026-12-21T21:00:00Z' },
+    },
+  };
+  const u = buildUsage(state, { antigravity: 300 }, now, {}, cycles);
+  const m = P(u, 'antigravity').metrics[0];
+  assert.equal(m.highest_week, 24.3);
+  assert.equal(m.delta_24h, 4.7);
+});
