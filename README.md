@@ -1,20 +1,20 @@
 # <img src="docs/robot-on-throne.png" width="48" height="48" align="absmiddle" alt=""> BEHOLD YOUR OVERLORDS
 
-Overlords is a self-hosted predictive usage dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much you’ve used, where you’re likely to end up by reset, and if a cheaper plan would cover the same workload.
+Overlords is a self-hosted usage dashboard for Google Antigravity, Claude Code, and ChatGPT Codex. See how much you’ve used this week, your last 24-hour burn, your highest recorded week, and whether a cheaper plan would cover the same workload.
 
 [Set up your dashboard](#run-locally)
 
-![Desktop dashboard with weekly usage, forecasts, and cheaper-plan markers](docs/screenshots/desktop-dark.png)
+![Desktop dashboard with weekly usage, highest-week peaks, and cheaper-plan markers](docs/screenshots/desktop-dark.png)
 
 ![The same five weekly allowances on a phone](docs/screenshots/mobile-dark.png)
 
 ## Read the bars
 
-- **Solid** shows how much you’ve used.
-- **Stripes** show how much you’ll likely use by reset.
-- **Vertical lines** show where cheaper plans would run out. If the solid bar reaches a line, you’d already have hit that limit. If the stripes reach it, you’d likely hit it by reset.
+- **Solid bar** shows actual usage so far this week.
+- **Shaded extension** shows your highest recorded week.
+- **Vertical lines** show where cheaper plans max out on the same 0 to 100% scale. Plans without published multipliers (Google AI Pro at 20%, ChatGPT Plus at 15%) are labeled as estimates.
 
-Overlords checks usage every five minutes by default. You can compare plans from the first reading.
+Overlords checks usage every five minutes by default. Google's 5-hour burst limits stay hidden unless they hit 50%+. Once two full weeks are recorded, Overlords checks whether a cheaper plan would have covered your peak usage with a 20% safety buffer.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ cd overlords
 node bin/set-password.mjs
 ```
 
-Edit `PROVIDERS` to match what you pay, when you renew, and which cheaper plans you want to compare. A `max_pct` of 20 means the cheaper plan would cover one fifth of your current allowance. The included Plus plan limit of 15% is an estimate. [Plan settings](src/config.mjs)
+Edit `PROVIDERS` to match what you pay, when you renew, and which cheaper plans you want to compare. A `max_pct` of 20 means the cheaper plan would cover one fifth of your current allowance. Google AI Pro (20%) and ChatGPT Plus (15%) are marked as estimates. [Plan settings](src/config.mjs)
 
 Run `npm start`. Open [your local dashboard](http://127.0.0.1:8310) and sign in with the password you set.
 
