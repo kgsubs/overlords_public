@@ -412,11 +412,11 @@ test('buildPlanFit: collecting, downgrade, keep, and burst-blocked downgrade', (
   ledger.data.daily['antigravity.other_5h'] = ledger.data.daily['antigravity.gemini_5h'];
   const fit = buildPlanFit(ledger.data, {}, nowMs);
   assert.equal(fit.providers.find((p) => p.provider === 'claude').verdict.status, 'downgrade');
-  assert.equal(fit.providers.find((p) => p.provider === 'claude').verdict.recommended, 'Pro');
-  assert.equal(fit.providers.find((p) => p.provider === 'claude').verdict.savings, 180);
+  assert.equal(fit.providers.find((p) => p.provider === 'claude').verdict.recommended, 'Max 5x');
+  assert.equal(fit.providers.find((p) => p.provider === 'claude').verdict.savings, 100);
   assert.equal(fit.providers.find((p) => p.provider === 'codex').verdict.status, 'keep');
   assert.equal(fit.providers.find((p) => p.provider === 'antigravity').verdict.status, 'keep');
-  assert.equal(fit.summary.potential_savings, 180);
+  assert.equal(fit.summary.potential_savings, 100);
   const fableCycle = Object.values(ledger.data.cycles['claude.week_fable'])[0];
   fableCycle.peak = 1;
   assert.equal(P(buildPlanFit(ledger.data, {}, nowMs), 'claude').verdict.recommended, 'Max 5x');
