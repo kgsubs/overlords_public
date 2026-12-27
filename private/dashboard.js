@@ -126,8 +126,6 @@ function updateBullet(r, m, tiers) {
     const tag = `${t.name} ($${t.price}/mo${est})`;
     const usedPct = Math.round((used / t.max_pct) * 100);
     const projPct = Number.isFinite(proj) ? Math.round((proj / t.max_pct) * 100) : null;
-    const pastMaxed = m.window_hours === 168 && typeof m.highest_week === 'number' && m.highest_week > used && m.highest_week >= t.max_pct;
-    const pastNote = pastMaxed ? ` · past week hit ${Math.round((m.highest_week / t.max_pct) * 100)}%` : '';
     let result;
     let hitsLimit = false;
     if (t.excluded_metrics?.includes(m.id)) {
@@ -140,17 +138,15 @@ function updateBullet(r, m, tiers) {
       result = `${tag}: would max out at this pace (${projPct}% by reset)`;
       hitsLimit = true;
     } else if (projPct !== null && proj >= t.max_pct * 0.8) {
-      result = `${tag}: looks close at this pace (${projPct}% by reset)${pastNote}`;
+      result = `${tag}: looks close at this pace (${projPct}% by reset)`;
       hitsLimit = true;
     } else if (projPct !== null) {
-      result = `${tag}: looks fine at this pace (${projPct}% by reset)${pastNote}`;
-      hitsLimit = pastMaxed;
+      result = `${tag}: looks fine at this pace (${projPct}% by reset)`;
     } else if (used >= t.max_pct * 0.8) {
-      result = `${tag}: fine so far, getting close (${usedPct}% of its limit)${pastNote}`;
+      result = `${tag}: looks close so far (${usedPct}% of its limit)`;
       hitsLimit = true;
     } else {
-      result = `${tag}: fine so far (${usedPct}% of its limit)${pastNote}`;
-      hitsLimit = pastMaxed;
+      result = `${tag}: looks fine so far (${usedPct}% of its limit)`;
     }
     const { tick, label } = r.tierMarks[i];
     const tone = hitsLimit ? 'caution' : 'fits';
