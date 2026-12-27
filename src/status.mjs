@@ -54,7 +54,7 @@ function computePace(used, resetsAt, windowHours, nowMs) {
   const totalMs = windowHours * 3600e3;
   const elapsed = Math.min(1, Math.max(0, 1 - remMs / totalMs));
   const elapsedPercent = Math.round(elapsed * 100);
-  const projected = elapsed >= 0.05 ? used / elapsed : null;
+  const projected = elapsed >= 1 / 7 ? used / elapsed : null;
   const state = projected === null ? null : projected > 105 ? 'fast' : projected >= 80 ? 'on_pace' : 'under';
   return { elapsed_percent: elapsedPercent, projected_used_percent: projected, state };
 }

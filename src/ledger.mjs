@@ -14,6 +14,16 @@ export function nyDayKey(tsMs) {
   return NY_DAY.format(new Date(tsMs));
 }
 
+function nyWeekMonday(tsMs) {
+  const d = new Date(nyDayKey(tsMs) + 'T00:00:00.000Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+const ROLLING_METRICS = new Set(
+  Object.values(PROVIDERS).flatMap((p) => p.metrics.filter((m) => m.rolling).map((m) => m.id)),
+);
+
 function round2(n) {
   return Math.round(n * 100) / 100;
 }
@@ -68,11 +78,17 @@ export class UsageLedger {
         hit_limit: hit,
         samples: 1,
         last_used: round2(usedPercent),
+        high_water: round2(usedPercent),
         last_ts: obsMs,
       };
     } else {
-      const inc = usedPercent > prev.last_used ? usedPercent - prev.last_used : 0;
-      prev.delta = round2(prev.delta + inc);
+      const hw = prev.high_water ?? prev.last_used;
+      if (usedPercent < hw - 5) {
+        prev.high_water = round2(usedPercent);
+      } else if (usedPercent > hw) {
+        prev.delta = round2(prev.delta + (usedPercent - hw));
+        prev.high_water = round2(usedPercent);
+      }
       prev.peak = round2(Math.max(prev.peak, usedPercent));
       prev.peak_5h = round2(Math.max(prev.peak_5h, burst));
       prev.hit_limit = prev.hit_limit || hit;
@@ -90,12 +106,16 @@ export class UsageLedger {
     if (windowHours === 168 && resetsAt) {
       const resetMs = Date.parse(resetsAt);
       if (Number.isFinite(resetMs)) {
-        const cycleKey = new Date(resetMs).toISOString().slice(0, 13);
+        const rolling = ROLLING_METRICS.has(metricId);
+        const cycleKey = rolling ? nyWeekMonday(obsMs) : new Date(resetMs).toISOString().slice(0, 13);
+        const cycleResetIso = rolling
+          ? new Date(Date.parse(cycleKey + 'T05:00:00.000Z') + 7 * 86400e3).toISOString()
+          : new Date(resetMs).toISOString();
         const byCycle = (this.data.cycles[metricId] ||= {});
         const cur = byCycle[cycleKey];
         if (!cur) {
           byCycle[cycleKey] = {
-            resets_at: new Date(resetMs).toISOString(),
+            resets_at: cycleResetIso,
             started_at: new Date(obsMs).toISOString(),
             peak: round2(usedPercent),
             peak_5h: round2(burst),

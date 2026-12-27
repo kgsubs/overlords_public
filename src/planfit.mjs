@@ -78,14 +78,15 @@ export function buildPlanFit(ledgerData, _stateData, nowMs) {
         const ckey = monday.toISOString().slice(0, 10);
         const cur = merged.get(ckey) || {
           key: ckey,
-          covered: new Set(),
+          daysByMetric: {},
           peaks: {},
           resets_at: c.resets_at,
           peak: 0,
           peak_5h: 0,
           hit_limit: false,
         };
-        if (new Set(c.days || []).size >= 7) cur.covered.add(mid);
+        const daySet = (cur.daysByMetric[mid] ||= new Set());
+        for (const d of c.days || []) daySet.add(d);
         cur.peaks[mid] = Math.max(cur.peaks[mid] || 0, c.peak || 0);
         cur.peak = Math.max(cur.peak, c.peak || 0);
         cur.peak_5h = Math.max(cur.peak_5h, c.peak_5h || 0);
@@ -109,7 +110,7 @@ export function buildPlanFit(ledgerData, _stateData, nowMs) {
           peak: c.peak,
           peak_5h: round1(c.peak_5h),
           complete,
-          full_week: complete && primary.every(id => c.covered.has(id)),
+          full_week: complete && primary.every(id => (c.daysByMetric[id]?.size || 0) >= 7),
           hit_limit: c.hit_limit,
         };
       });

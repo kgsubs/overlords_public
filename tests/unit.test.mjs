@@ -458,3 +458,26 @@ test('history backfill keeps prior-week highs out of a new cycle', () => {
   assert.equal(Object.values(ledger.data.cycles['codex.week'])[0].peak, 1);
   assert.equal(ledger.data.daily['codex.week']['2026-12-25'].peak, 21);
 });
+
+test('weekly pace requires 24h elapsed before projecting', () => {
+  const observed = Date.parse('2026-12-25T12:00:00Z');
+  const earlyReset = new Date(observed + (168 - 12) * 3600e3).toISOString();
+  const readyReset = new Date(observed + (168 - 24) * 3600e3).toISOString();
+  const stEarly = { providers: {}, metrics: { 'antigravity.gemini_week': { last_good: { used_percent: 5, observed_at: new Date(observed).toISOString(), resets_at: earlyReset } } } };
+  const stReady = { providers: {}, metrics: { 'antigravity.gemini_week': { last_good: { used_percent: 5, observed_at: new Date(observed).toISOString(), resets_at: readyReset } } } };
+  assert.equal(P(buildUsage(stEarly, { antigravity: 300 }, observed), 'antigravity').metrics[0].pace.projected_used_percent, null);
+  assert.equal(Math.round(P(buildUsage(stReady, { antigravity: 300 }, observed), 'antigravity').metrics[0].pace.projected_used_percent), 35);
+});
+
+test('UsageLedger ignores micro-dips and groups Codex sliding resets into one weekly cycle', () => {
+  const l = new UsageLedger(null);
+  l.record('antigravity.gemini_week', 15.0, '2026-12-28T21:00:00Z', '2026-12-25T12:00:00Z', 168);
+  l.record('antigravity.gemini_week', 14.5, '2026-12-28T21:00:00Z', '2026-12-25T13:00:00Z', 168);
+  l.record('antigravity.gemini_week', 15.4, '2026-12-28T21:00:00Z', '2026-12-25T14:00:00Z', 168);
+  assert.equal(l.data.daily['antigravity.gemini_week']['2026-12-25'].delta, 0.4);
+
+  l.record('codex.week', 2, '2027-01-02T22:00:00Z', '2026-12-26T15:00:00Z', 168);
+  l.record('codex.week', 5, '2027-01-02T23:19:00Z', '2026-12-26T18:00:00Z', 168);
+  assert.equal(Object.keys(l.data.cycles['codex.week']).length, 1);
+  assert.equal(Object.values(l.data.cycles['codex.week'])[0].peak, 5);
+});

@@ -55,8 +55,8 @@ export const PROVIDERS = {
     primary_metrics: ['claude.week_all', 'claude.week_fable'],
     burst_metrics: [],
     tiers: [
-      { name: 'Pro', price: 20, max_pct: 10, excluded_metrics: ['claude.week_fable'] },
-      { name: 'Max 5x', price: 100, max_pct: 50 },
+      { name: 'Pro', price: 20, max_pct: 5, excluded_metrics: ['claude.week_fable'] },
+      { name: 'Max 5x', price: 100, max_pct: 25 },
     ],
     metrics: [
       { id: 'claude.week_all', label: 'Current week (all models)', window_hours: 168 },
@@ -72,6 +72,6 @@ export const PROVIDERS = {
     tiers: [
       { name: 'Plus', price: 20, max_pct: 15, estimated: true },
     ],
-    metrics: [{ id: 'codex.week', label: 'Weekly limit', window_hours: 168 }],
+    metrics: [{ id: 'codex.week', label: 'Weekly limit', window_hours: 168, rolling: true }],
   },
 };
