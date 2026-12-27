@@ -96,10 +96,10 @@ function updateBullet(r, m, tiers) {
   show(r.bullet, true);
   const used = Math.min(100, Math.max(0, typeof m.used_percent === 'number' ? m.used_percent : 0));
   if (r.bulletFill.style) r.bulletFill.style.width = `${used}%`;
-  const hasPeak = m.window_hours === 168 && typeof m.highest_week === 'number' && Number.isFinite(m.highest_week) && m.highest_week > used;
+  const hasPeak = m.window_hours === 168 && typeof m.highest_week === 'number' && Number.isFinite(m.highest_week) && m.highest_week > 0;
   show(r.bulletPeak, hasPeak);
   if (hasPeak) {
-    if (r.bulletPeak.style) r.bulletPeak.style.width = `${Math.min(100, m.highest_week)}%`;
+    if (r.bulletPeak.style) r.bulletPeak.style.left = `${Math.min(100, m.highest_week)}%`;
     r.bulletPeak.title = `Highest recorded week: ${fmtPct(m.highest_week)}`;
   }
   const tiersList = tiers || [];
