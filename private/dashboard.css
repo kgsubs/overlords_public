@@ -56,9 +56,9 @@ h2 {font-size:20px;font-weight:650;letter-spacing:-.04em}
 .minor {font-size:13px;letter-spacing:0}
 .caption {margin-top:3px}
 .meta {font-weight:560;font-size:13px;margin-bottom:7px}
-.bullet-track {position:relative;height:8px;margin-top:10px;background:var(--track);border-radius:0}
+.bullet-track {position:relative;height:8px;margin-top:12px;background:var(--track);border-radius:0}
 .bullet-fill {position:absolute;inset:0 auto 0 0;border-radius:0;z-index:1;background:var(--tone)}
-.bullet-peak {position:absolute;z-index:4;top:-8px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--fair);transform:translateX(-50%);pointer-events:none}
+.bullet-peak {position:absolute;z-index:4;top:-10px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--fair);transform:translateX(-50%);pointer-events:none}
 .bullet-zones {position:relative;height:100%;pointer-events:none}
 .bullet-zone {position:absolute;z-index:2;top:-2px;bottom:-2px;width:2px;background:var(--text);box-shadow:0 0 0 1px var(--card);transform:translateX(-50%)}
 .legend,.held {list-style:none;padding:0}
