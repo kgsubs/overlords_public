@@ -137,16 +137,16 @@ function updateBullet(r, m, tiers) {
     } else if (projPct !== null && proj >= t.max_pct) {
       result = `${tag}: would max out at this pace (${projPct}% by reset)`;
       hitsLimit = true;
-    } else if (projPct !== null && proj >= t.max_pct * 0.8) {
-      result = `${tag}: looks close at this pace (${projPct}% by reset)`;
+    } else if (projPct !== null && proj >= t.max_pct * 0.9) {
+      result = `${tag}: tight at this pace (${projPct}% by reset)`;
       hitsLimit = true;
     } else if (projPct !== null) {
-      result = `${tag}: looks fine at this pace (${projPct}% by reset)`;
-    } else if (used >= t.max_pct * 0.8) {
-      result = `${tag}: looks close so far (${usedPct}% of its limit)`;
+      result = `${tag}: fits at this pace (${projPct}% by reset)`;
+    } else if (used >= t.max_pct * 0.9) {
+      result = `${tag}: tight so far (${usedPct}% of its limit)`;
       hitsLimit = true;
     } else {
-      result = `${tag}: looks fine so far (${usedPct}% of its limit)`;
+      result = `${tag}: fits so far (${usedPct}% of its limit)`;
     }
     const { tick, label } = r.tierMarks[i];
     const tone = hitsLimit ? 'caution' : 'fits';
