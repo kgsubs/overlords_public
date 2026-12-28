@@ -38,10 +38,10 @@ h1,h2,h3,p,ul {margin:0}
 .panels {display:grid;gap:16px}
 .panel {border:1px solid var(--line);background:var(--card);border-radius:0;overflow:hidden}
 .panel-head {padding:13px 22px;background:var(--inset);border-bottom:1px solid var(--line);gap:11px}
-.panel-pace {padding:9px 22px;border-bottom:1px solid var(--line);font-size:13px;font-weight:560;color:var(--muted)}
-.panel-pace.good {color:var(--good)}
-.panel-pace.warn {color:var(--low)}
-.panel-pace.over {color:var(--critical)}
+.panel-pace {padding:9px 22px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:#111615;background:#b4bcb3}
+.panel-pace.good {background:#8ed1a4}
+.panel-pace.warn {background:#f5dc6e}
+.panel-pace.over {background:#ff8f89}
 .provider-mark {display:grid;place-items:center;width:32px;height:32px;border-radius:0;background:#d5e3ff;color:#284f8d;font-size:26px;line-height:1}
 .accent-claude .provider-mark {background:#f6d3bc;color:#97451e}
 .accent-codex .provider-mark {background:#bee5d2;color:#215b49}
