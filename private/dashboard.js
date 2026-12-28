@@ -222,18 +222,51 @@ function buildPanel(p) {
   const head = mk('div', 'panel-head');
   r.fit = mk('p', 'small');
   show(r.fit, false);
+  r.pace = mk('p', 'panel-pace');
+  show(r.pace, false);
   const mark = mk('span', 'provider-mark', { antigravity: '✦', claude: '✳', codex: '◎' }[p.provider]);
   mark.setAttribute?.('aria-hidden', 'true');
   const price = add(mk('p', 'price'), mk('strong', '', '$' + p.price), mk('span', '', '/mo'));
   add(head, mark, mk('h2', '', p.title), price);
-  add(r.root, head);
+  add(r.root, head, r.pace);
   r.metrics = add(mk('div', 'metrics'));
   r.held = mk('ul', 'held');
   r.heldKey = null;
-  add(r.root, r.metrics, r.fit);
-
-  add(r.root, r.held);
+  add(r.root, r.metrics, r.fit, r.held);
   return r;
+}
+
+function updatePanelPace(pr, p) {
+  if (!pr?.pace) return;
+  const weekly = (p.metrics || []).filter(m => m.window_hours === 168 && m.status !== 'unavailable' && !passed(m));
+  if (!weekly.length) {
+    show(pr.pace, false);
+    return;
+  }
+  if (weekly.some(m => typeof m.used_percent === 'number' && m.used_percent >= 100)) {
+    pr.pace.base = 'panel-pace over';
+    setText(pr.pace, 'Weekly cap reached.');
+    show(pr.pace, true);
+    return;
+  }
+  const projs = weekly.map(m => m.pace?.projected_used_percent).filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (projs.length) {
+    const maxProj = Math.max(...projs);
+    if (maxProj > 100) {
+      pr.pace.base = 'panel-pace over';
+      setText(pr.pace, 'Current pace could hit your weekly cap before reset.');
+    } else if (maxProj >= 80) {
+      pr.pace.base = 'panel-pace warn';
+      setText(pr.pace, 'On track to finish near your weekly cap.');
+    } else {
+      pr.pace.base = 'panel-pace good';
+      setText(pr.pace, 'On track to reach reset with room to spare.');
+    }
+  } else {
+    pr.pace.base = 'panel-pace';
+    setText(pr.pace, 'Too early in the week to call pace.');
+  }
+  show(pr.pace, true);
 }
 
 // Use-by date for a held reset: "Dec 26" or "Mar 9" within the next 300 days, "Mar 9, 2028" further out.
@@ -338,7 +371,11 @@ function render(data, delayed) {
     });
   }
   for (const p of providers) for (const m of p.metrics) updateMetric(refs.get(m.id), m, p.tiers);
-  providers.forEach((p, pi) => updateHeld(panelRefs.get(p.provider), p));
+  providers.forEach((p, pi) => {
+    const pr = panelRefs.get(p.provider);
+    updatePanelPace(pr, p);
+    updateHeld(pr, p);
+  });
   if (spend) setText(spend, '$' + providers.reduce((sum, p) => sum + p.price, 0) + '/mo total');
   const secs = providers.map((p) => p.interval_sec).filter((n) => n > 0);
   if (secs.length) {
