@@ -243,21 +243,28 @@ function updatePanelPace(pr, p) {
     show(pr.pace, false);
     return;
   }
-  if (weekly.some(m => typeof m.used_percent === 'number' && m.used_percent >= 100)) {
+  const multi = weekly.length > 1;
+  const rowName = (m) => (LABELS[m.id] || m.label).replace(/,\s*weekly$/i, '');
+  const capped = weekly.find(m => typeof m.used_percent === 'number' && m.used_percent >= 100);
+  if (capped) {
     pr.pace.base = 'panel-pace over';
-    setText(pr.pace, 'Weekly cap reached.');
+    setText(pr.pace, multi ? `${rowName(capped)} weekly cap reached.` : 'Weekly cap reached.');
     show(pr.pace, true);
     return;
   }
-  const projs = weekly.map(m => m.pace?.projected_used_percent).filter(v => typeof v === 'number' && Number.isFinite(v));
-  if (projs.length) {
-    const maxProj = Math.max(...projs);
+  const withProj = weekly.filter(m => typeof m.pace?.projected_used_percent === 'number' && Number.isFinite(m.pace.projected_used_percent));
+  if (withProj.length) {
+    const worst = withProj.reduce((a, b) => (b.pace.projected_used_percent > a.pace.projected_used_percent ? b : a));
+    const maxProj = worst.pace.projected_used_percent;
+    const proj = Math.round(maxProj);
+    const t = worst.resets_at ? Date.parse(worst.resets_at) : NaN;
+    const by = Number.isFinite(t) ? ` by ${fmtDay.format(new Date(t))}` : '';
     if (maxProj > 100) {
       pr.pace.base = 'panel-pace over';
-      setText(pr.pace, 'Current pace could hit your weekly cap before reset.');
+      setText(pr.pace, multi ? `${rowName(worst)} pace (~${proj}%${by}) could hit your weekly cap.` : `Current pace (~${proj}%${by}) could hit your weekly cap.`);
     } else if (maxProj >= 80) {
       pr.pace.base = 'panel-pace warn';
-      setText(pr.pace, 'On track to finish near your weekly cap.');
+      setText(pr.pace, multi ? `${rowName(worst)} pace (~${proj}%${by}) is near your weekly cap.` : `Current pace (~${proj}%${by}) is near your weekly cap.`);
     } else {
       pr.pace.base = 'panel-pace good';
       setText(pr.pace, 'On track to reach reset with room to spare.');
